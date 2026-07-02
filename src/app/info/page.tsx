@@ -82,7 +82,11 @@ export default function InfoPage() {
         <section className="sleepify-page">
             <mdui-card className="sleepify-avatar-area">
                 <mdui-avatar
-                    src={user?.qq ? `https://q.qlogo.cn/g?b=qq&nk=${user.qq}&s=0` : 'https://obj.crrashh.com/crr-builds-fe/icons/sleepify-next.jpg'}
+                    src={
+                        user?.qq
+                            ? `https://q.qlogo.cn/g?b=qq&nk=${user.qq}&s=0`
+                            : 'https://obj.crrashh.com/crr-builds-fe/icons/sleepify-next.jpg'
+                    }
                     className="sleepify-avatar"
                 />
                 <div className="sleepify-info-title">睡了么</div>
@@ -172,7 +176,8 @@ export default function InfoPage() {
                 onClick={() => {
                     confirm({
                         headline: '退出登录',
-                        description: '是否下线其它已登录的设备？\n\n注：这可能会导致自动打卡功能失效。',
+                        description:
+                            '是否下线其它已登录的设备？\n\n注：这可能会导致自动打卡功能失效。',
                         closeOnOverlayClick: true,
                         confirmText: '确认下线',
                         cancelText: '取消',
@@ -195,9 +200,7 @@ export default function InfoPage() {
                 我想要成为一名&nbsp;&nbsp;&nbsp;艺术家
             </p>
 
-            <p className="sleepify-info-copyright">
-                &copy; 2026 crrashh1542.
-            </p>
+            <p className="sleepify-info-copyright">&copy; 2026 crrashh1542.</p>
         </section>
     )
 }

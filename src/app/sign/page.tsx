@@ -79,10 +79,7 @@ export default function SignPage() {
 
             let payload: string
             try {
-                payload = await encrypt(
-                    new TextEncoder().encode(plaintext),
-                    publicKey
-                )
+                payload = await encrypt(new TextEncoder().encode(plaintext), publicKey)
             } catch (e) {
                 console.error('[sign] encrypt failed:', e)
                 snackbar({ message: '加密失败', closeable: true, placement: 'top' })

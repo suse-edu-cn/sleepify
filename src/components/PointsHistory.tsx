@@ -54,9 +54,7 @@ export default function PointsHistory() {
                             clickable
                         >
                             <div className="sleepify-points-history-header">
-                                <div className="sleepify-points-history-reason">
-                                    {item.reason}
-                                </div>
+                                <div className="sleepify-points-history-reason">{item.reason}</div>
                                 <div
                                     className={`sleepify-points-history-change${item.change > 0 ? ' sleepify-points-history-change-positive' : ''}`}
                                 >

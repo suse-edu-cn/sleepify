@@ -50,13 +50,9 @@ export async function POST(request: Request) {
     }
 
     try {
-        await upstream.post(
-            '/auth/logout/',
-            null,
-            {
-                headers: getAuthHeader(token),
-            }
-        )
+        await upstream.post('/auth/logout/', null, {
+            headers: getAuthHeader(token),
+        })
 
         if (userId) deactivateUser(userId)
         return clearCookies(success({}))

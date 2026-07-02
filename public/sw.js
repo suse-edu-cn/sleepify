@@ -43,9 +43,7 @@ self.addEventListener('activate', (event) => {
             .then((keys) =>
                 Promise.all(
                     keys
-                        .filter(
-                            (key) => key !== STATIC_CACHE && key !== RUNTIME_CACHE
-                        )
+                        .filter((key) => key !== STATIC_CACHE && key !== RUNTIME_CACHE)
                         .map((key) => caches.delete(key))
                 )
             )

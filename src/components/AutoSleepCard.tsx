@@ -130,10 +130,7 @@ export default function AutoSleepCard() {
                             }}
                         >
                             {Array.from({ length: 60 }, (_, i) => (
-                                <option
-                                    key={i}
-                                    value={i.toString().padStart(2, '0')}
-                                >
+                                <option key={i} value={i.toString().padStart(2, '0')}>
                                     {i.toString().padStart(2, '0')}
                                 </option>
                             ))}
@@ -144,7 +141,7 @@ export default function AutoSleepCard() {
                         value={draftConfig.frequency}
                         disabled={saving}
                         clearable={false}
-                        variant='outlined'
+                        variant="outlined"
                         onChange={(e: React.ChangeEvent<HTMLElement>) => {
                             const target = e.target as HTMLSelectElement
                             setDraftConfig({
@@ -159,31 +156,27 @@ export default function AutoSleepCard() {
                     </mdui-select>
                     {draftConfig.frequency === 'custom' && (
                         <div className="sleepify-auto-sleep-days">
-                            {['一', '二', '三', '四', '五', '六', '日'].map(
-                                (label, index) => {
-                                    const day = (index + 1) % 7
-                                    const selected = draftConfig.days.includes(day)
-                                    return (
-                                        <mdui-button
-                                            key={day}
-                                            variant={selected ? 'filled' : 'outlined'}
-                                            disabled={saving}
-                                            onClick={() => {
-                                                setDraftConfig({
-                                                    ...draftConfig,
-                                                    days: selected
-                                                        ? draftConfig.days.filter(
-                                                              (d) => d !== day
-                                                          )
-                                                        : [...draftConfig.days, day],
-                                                })
-                                            }}
-                                        >
-                                            {label}
-                                        </mdui-button>
-                                    )
-                                }
-                            )}
+                            {['一', '二', '三', '四', '五', '六', '日'].map((label, index) => {
+                                const day = (index + 1) % 7
+                                const selected = draftConfig.days.includes(day)
+                                return (
+                                    <mdui-button
+                                        key={day}
+                                        variant={selected ? 'filled' : 'outlined'}
+                                        disabled={saving}
+                                        onClick={() => {
+                                            setDraftConfig({
+                                                ...draftConfig,
+                                                days: selected
+                                                    ? draftConfig.days.filter((d) => d !== day)
+                                                    : [...draftConfig.days, day],
+                                            })
+                                        }}
+                                    >
+                                        {label}
+                                    </mdui-button>
+                                )
+                            })}
                         </div>
                     )}
                     <div className="sleepify-auto-sleep-actions">
@@ -200,9 +193,7 @@ export default function AutoSleepCard() {
                     </div>
                 </div>
             ) : (
-                <div className="sleepify-card-sleep-status">
-                    当前未启用自动睡眠
-                </div>
+                <div className="sleepify-card-sleep-status">当前未启用自动睡眠</div>
             )}
         </mdui-card>
     )

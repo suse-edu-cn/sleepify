@@ -24,13 +24,7 @@ export function generateKeyPair() {
 async function deriveAesKey(sharedSecret: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
     const subtle = getCrypto()
 
-    const keyMaterial = await subtle.importKey(
-        'raw',
-        sharedSecret,
-        'HKDF',
-        false,
-        ['deriveKey']
-    )
+    const keyMaterial = await subtle.importKey('raw', sharedSecret, 'HKDF', false, ['deriveKey'])
 
     return subtle.deriveKey(
         { name: 'HKDF', hash: 'SHA-256', salt: HKDF_SALT, info: HKDF_INFO },
@@ -46,9 +40,7 @@ export async function encrypt(
     serverPublicKeyBase64: string
 ): Promise<string> {
     const subtle = getCrypto()
-    const serverPublicKey = Uint8Array.from(atob(serverPublicKeyBase64), (c) =>
-        c.charCodeAt(0)
-    )
+    const serverPublicKey = Uint8Array.from(atob(serverPublicKeyBase64), (c) => c.charCodeAt(0))
 
     const ephemeralPrivateKey = p256.utils.randomSecretKey()
     const ephemeralPublicKey = p256.getPublicKey(ephemeralPrivateKey, false)
@@ -59,15 +51,17 @@ export async function encrypt(
 
     const iv = new Uint8Array(globalThis.crypto.getRandomValues(new Uint8Array(AES_IV_SIZE)))
     const encrypted = new Uint8Array(
-        await subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, aesKey, plaintext as Uint8Array<ArrayBuffer>)
+        await subtle.encrypt(
+            { name: 'AES-GCM', iv, tagLength: 128 },
+            aesKey,
+            plaintext as Uint8Array<ArrayBuffer>
+        )
     )
 
     const ciphertext = encrypted.slice(0, -AES_TAG_SIZE)
     const tag = encrypted.slice(-AES_TAG_SIZE)
 
-    const result = new Uint8Array(
-        EC_POINT_SIZE + AES_IV_SIZE + AES_TAG_SIZE + ciphertext.length
-    )
+    const result = new Uint8Array(EC_POINT_SIZE + AES_IV_SIZE + AES_TAG_SIZE + ciphertext.length)
     result.set(ephemeralPublicKey, 0)
     result.set(iv, EC_POINT_SIZE)
     result.set(tag, EC_POINT_SIZE + AES_IV_SIZE)
@@ -85,15 +79,10 @@ export async function decrypt(
 
     const ephemeralPublicKey = data.slice(0, EC_POINT_SIZE)
     const iv = data.slice(EC_POINT_SIZE, EC_POINT_SIZE + AES_IV_SIZE)
-    const tag = data.slice(
-        EC_POINT_SIZE + AES_IV_SIZE,
-        EC_POINT_SIZE + AES_IV_SIZE + AES_TAG_SIZE
-    )
+    const tag = data.slice(EC_POINT_SIZE + AES_IV_SIZE, EC_POINT_SIZE + AES_IV_SIZE + AES_TAG_SIZE)
     const ciphertext = data.slice(EC_POINT_SIZE + AES_IV_SIZE + AES_TAG_SIZE)
 
-    const serverPrivateKey = Uint8Array.from(atob(serverPrivateKeyBase64), (c) =>
-        c.charCodeAt(0)
-    )
+    const serverPrivateKey = Uint8Array.from(atob(serverPrivateKeyBase64), (c) => c.charCodeAt(0))
 
     const sharedPoint = new Uint8Array(p256.getSharedSecret(serverPrivateKey, ephemeralPublicKey))
     const sharedX = sharedPoint.slice(1, 1 + 32)

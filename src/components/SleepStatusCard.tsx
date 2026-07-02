@@ -38,12 +38,7 @@ function getTimeStr(totalMinutes: number) {
 }
 
 export default function SleepStatusCard() {
-    const {
-        sleepStatus,
-        sleepLoading,
-        refreshSleepStatus,
-        updateSleepStatus,
-    } = useUserState()
+    const { sleepStatus, sleepLoading, refreshSleepStatus, updateSleepStatus } = useUserState()
     const [startingSleep, setStartingSleep] = useState(false)
     const [nowMs, setNowMs] = useState(() => Date.now())
 

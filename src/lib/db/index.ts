@@ -69,9 +69,9 @@ export function setUserAutoSleep(userId: string, config: string) {
 }
 
 export function getUserAutoSleep(userId: string) {
-    const row = db
-        .prepare('SELECT auto_sleep FROM users WHERE user_id = ?')
-        .get(userId) as { auto_sleep: string | null } | undefined
+    const row = db.prepare('SELECT auto_sleep FROM users WHERE user_id = ?').get(userId) as
+        | { auto_sleep: string | null }
+        | undefined
     return row?.auto_sleep ?? null
 }
 

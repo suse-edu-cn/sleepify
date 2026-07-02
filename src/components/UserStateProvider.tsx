@@ -230,7 +230,10 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
     }, [])
 
     useEffect(() => {
-        if (pathname === '/sign' || (user && sleepStatus && sleepRanking && pointsRanking && challenges)) {
+        if (
+            pathname === '/sign' ||
+            (user && sleepStatus && sleepRanking && pointsRanking && challenges)
+        ) {
             return
         }
 
@@ -261,7 +264,19 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
         }
 
         void run()
-    }, [challenges, pathname, refreshChallenges, refreshPointsRanking, refreshSleepRanking, refreshUser, refreshSleepStatus, pointsRanking, sleepRanking, sleepStatus, user])
+    }, [
+        challenges,
+        pathname,
+        refreshChallenges,
+        refreshPointsRanking,
+        refreshSleepRanking,
+        refreshUser,
+        refreshSleepStatus,
+        pointsRanking,
+        sleepRanking,
+        sleepStatus,
+        user,
+    ])
 
     const value = useMemo(
         () => ({

@@ -11,7 +11,10 @@ export default function AppShell({ children }: AppShellProps) {
     const pathname = usePathname()
     const router = useRouter()
     const navValue =
-        pathname === '/' || pathname === '/ranking' || pathname === '/points' || pathname === '/info'
+        pathname === '/' ||
+        pathname === '/ranking' ||
+        pathname === '/points' ||
+        pathname === '/info'
             ? pathname
             : ''
     const isSignPage = pathname === '/sign'

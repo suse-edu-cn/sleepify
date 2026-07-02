@@ -88,7 +88,9 @@ export default function ChallengesList() {
                         >
                             <div className="sleepify-challenges-header">
                                 <div className="sleepify-challenges-name">{item.name}</div>
-                                <div className={`sleepify-challenges-status sleepify-challenges-status-${item.status}`}>
+                                <div
+                                    className={`sleepify-challenges-status sleepify-challenges-status-${item.status}`}
+                                >
                                     {STATUS_LABEL[item.status] ?? item.status}
                                 </div>
                             </div>
@@ -105,9 +107,7 @@ export default function ChallengesList() {
                                         </span>
                                     )
                                 )}
-                                <span className="sleepify-challenges-tag">
-                                    +{item.points} 积分
-                                </span>
+                                <span className="sleepify-challenges-tag">+{item.points} 积分</span>
                             </div>
                             <div className="sleepify-challenges-end">
                                 截止时间：{formatEndTime(item.end_time)}

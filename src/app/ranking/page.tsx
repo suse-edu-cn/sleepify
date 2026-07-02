@@ -59,14 +59,14 @@ export default function RankingPage() {
 
     return (
         <section className="sleepify-page">
-
             <div className="sleepify-ranking-tools">
                 <mdui-tabs
                     ref={tabsRef}
                     value="sleep"
                     variant="secondary"
                     full-width
-                    className="sleepify-ranking-tabs">
+                    className="sleepify-ranking-tabs"
+                >
                     <mdui-tab value="sleep">周睡眠</mdui-tab>
                     <mdui-tab value="points">积分</mdui-tab>
                 </mdui-tabs>
