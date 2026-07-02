@@ -11,9 +11,10 @@
         "dev": "next dev",
         "build": "next build",
         "start": "next start",
-        "lint": "eslint",
-        "prettier": "prettier --check .",
-        "prettier:fix": "prettier --write ."
+        "lint": "oxlint",
+        "lint:fix": "oxlint --fix",
+        "fmt": "oxfmt --check .",
+        "fmt:fix": "oxfmt --write ."
     },
     "dependencies": {
         "@mdui/icons": "^1.0.4",
@@ -33,9 +34,8 @@
         "@types/node-cron": "^4.6.0",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "eslint": "^10.16.0",
-        "eslint-config-next": "16.5.1",
-        "prettier": "^3.10.2",
+        "oxfmt": "^0.82.0",
+        "oxlint": "^1.97.0",
         "typescript": "^7.0.2"
     }
 }
