@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3'
+import { DatabaseSync } from 'node:sqlite'
 import path from 'node:path'
 import fs from 'node:fs'
 import { generateKeyPair } from '@/lib/crypto/ecc'
@@ -9,7 +9,7 @@ if (!fs.existsSync(dataDir)) {
 }
 
 const dbPath = path.join(dataDir, 'sleepify.db')
-const db = new Database(dbPath)
+const db = new DatabaseSync(dbPath)
 
 db.exec(`
     CREATE TABLE IF NOT EXISTS config (
