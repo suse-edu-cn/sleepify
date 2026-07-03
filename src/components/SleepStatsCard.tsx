@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useUserState } from '@/components/UserStateProvider'
 
 import 'mdui/components/circular-progress.js'
-import '@mdui/icons/warning-amber.js'
+import 'mdui/components/icon.js'
 
 export default function SleepStatsCard() {
     const { user, sleepRanking, sleepRankingLoading } = useUserState()
@@ -45,7 +45,7 @@ export default function SleepStatsCard() {
                 </div>
             ) : (
                 <div className="sleepify-card-sleep-status">
-                    <mdui-icon-warning-amber />
+                    <mdui-icon name="warning_amber" />
                     暂未获取到睡眠统计。
                 </div>
             )}

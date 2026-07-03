@@ -2,8 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useUserState } from '@/components/UserStateProvider'
-import '@mdui/icons/info.js'
-import '@mdui/icons/add.js'
+import 'mdui/components/icon.js'
 
 export default function PointsDashboard() {
     const router = useRouter()
@@ -81,7 +80,7 @@ export default function PointsDashboard() {
                 ) : (
                     <mdui-card className="sleepify-card" clickable>
                         <div className="sleepify-points-empty">
-                            <mdui-icon-info /> 暂无进行中的挑战
+                            <mdui-icon name="info" /> 暂无进行中的挑战
                         </div>
                     </mdui-card>
                 )}

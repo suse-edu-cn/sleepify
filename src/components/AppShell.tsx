@@ -33,49 +33,49 @@ export default function AppShell({ children }: AppShellProps) {
                 <mdui-navigation-bar className="sleepify-bottom-nav" value={navValue}>
                     <mdui-navigation-bar-item
                         value="/"
+                        icon="home"
                         onClick={() => {
                             if (pathname !== '/') {
                                 router.push('/')
                             }
                         }}
                     >
-                        <mdui-icon-home slot="icon" />
                         首页
                     </mdui-navigation-bar-item>
 
                     <mdui-navigation-bar-item
                         value="/ranking"
+                        icon="align_vertical_bottom"
                         onClick={() => {
                             if (pathname !== '/ranking') {
                                 router.push('/ranking')
                             }
                         }}
                     >
-                        <mdui-icon-align-vertical-bottom slot="icon" />
                         排行榜
                     </mdui-navigation-bar-item>
 
                     <mdui-navigation-bar-item
                         value="/points"
+                        icon="star"
                         onClick={() => {
                             if (pathname !== '/points') {
                                 router.push('/points')
                             }
                         }}
                     >
-                        <mdui-icon-star slot="icon" />
                         积分
                     </mdui-navigation-bar-item>
 
                     <mdui-navigation-bar-item
                         value="/info"
+                        icon="account_circle"
                         onClick={() => {
                             if (pathname !== '/info') {
                                 router.push('/info')
                             }
                         }}
                     >
-                        <mdui-icon-account-circle slot="icon" />
                         我的
                     </mdui-navigation-bar-item>
                 </mdui-navigation-bar>

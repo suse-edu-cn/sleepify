@@ -7,10 +7,7 @@ import { useUserState } from '@/components/UserStateProvider'
 import 'mdui/components/button.js'
 import 'mdui/components/circular-progress.js'
 import 'mdui/components/linear-progress.js'
-import '@mdui/icons/access-time.js'
-import '@mdui/icons/refresh.js'
-import '@mdui/icons/warning-amber.js'
-import '@mdui/icons/bedtime.js'
+import 'mdui/components/icon.js'
 
 type StartSleepData = {
     start_time: string
@@ -64,7 +61,7 @@ export default function SleepStatusCard() {
         if (!sleepStatus) {
             return (
                 <div className="sleepify-card-sleep-status">
-                    <mdui-icon-warning-amber />
+                    <mdui-icon name="warning_amber" />
                     暂未获取到睡眠状态。
                 </div>
             )
@@ -74,7 +71,7 @@ export default function SleepStatusCard() {
             return (
                 <>
                     <div className="sleepify-card-sleep-status">
-                        <mdui-icon-bedtime />
+                        <mdui-icon name="bedtime" />
                         当前无进行中的睡眠活动
                     </div>
                     <mdui-button
@@ -123,7 +120,7 @@ export default function SleepStatusCard() {
         return (
             <>
                 <div className="sleepify-card-sleep-status">
-                    <mdui-icon-access-time />
+                    <mdui-icon name="access_time" />
                     睡眠正在进行中......
                 </div>
                 {hasValidRange ? (
@@ -164,7 +161,7 @@ export default function SleepStatusCard() {
                         void refreshSleepStatus({ clearBeforeLoad: true })
                     }}
                 >
-                    <mdui-icon-refresh />
+                    <mdui-icon name="refresh" />
                 </button>
             </div>
             {sleepContent}

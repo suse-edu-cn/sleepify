@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@mdui/icons':
-        specifier: ^1.0.4
-        version: 1.0.4
       '@noble/curves':
         specifier: ^2.5.0
         version: 2.5.0
@@ -45,9 +42,6 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
-      '@types/node-cron':
-        specifier: ^4.6.0
-        version: 4.6.0
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
@@ -248,9 +242,6 @@ packages:
 
   '@mdui/icons-shared@1.0.1':
     resolution: {integrity: sha512-AYil8MVSVaubWvt5Ms+0EyCV+4FvpT3jDRexVoO0VaSca0T4p62UVM81/ZHpwKOpZsnWU/HI8mZsRTYVmkxqnQ==}
-
-  '@mdui/icons@1.0.4':
-    resolution: {integrity: sha512-COhD5dwq4FQfMdh/3pSORvvlpL09cjVPcmBpJYwKqsJJZsTdiowsxeTI00n1GSUu2NJyIzphQ64JEoVVwWjKTQ==}
 
   '@mdui/jq@3.0.3':
     resolution: {integrity: sha512-nI8QK9UPHhiIbECrC1aMdLXNxP6WgUtC9XwRPs/e56FtwduePyxPyloXmgU8VYw85i6TtYdgClHS9tW8JweNZA==}
@@ -637,10 +628,6 @@ packages:
 
   '@types/better-sqlite3@9.6.0':
     resolution: {integrity: sha512-ZEEwBSgMu7GYJOynoagg5X9JbxfL6dTJDsgViJIqh67jV44kyOr9RXfmFjLK5rzC4MWssP06t9hu/JwGDnUbCg==}
-
-  '@types/node-cron@4.6.0':
-    resolution: {integrity: sha512-W+qhXKkYVo4sZhZ/cDDP/pkgQFNGyQ805+kTYOCz9BOoMiZphFr31gpWur6LY2BdgN9n0gDINbMyo3b102tj+A==}
-    deprecated: This is a stub types definition. node-cron provides its own type definitions, so you do not need this installed.
 
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
@@ -1193,12 +1180,6 @@ snapshots:
       lit: 3.3.3
       tslib: 2.9.1
 
-  '@mdui/icons@1.0.4':
-    dependencies:
-      '@mdui/icons-shared': 1.0.1
-      lit: 3.3.3
-      tslib: 2.9.1
-
   '@mdui/jq@3.0.3':
     dependencies:
       ssr-window: 5.0.1
@@ -1410,10 +1391,6 @@ snapshots:
   '@types/better-sqlite3@9.6.0':
     dependencies:
       '@types/node': 26.6.12
-
-  '@types/node-cron@4.6.0':
-    dependencies:
-      node-cron: 4.6.0
 
   '@types/node@26.6.12':
     dependencies:
