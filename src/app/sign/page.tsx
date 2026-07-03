@@ -2,16 +2,23 @@
 
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { z } from 'zod'
 import { snackbar } from 'mdui/functions/snackbar.js'
 import { requestApi } from '@/lib/request/client'
 import { encrypt } from '@/lib/crypto/ecc'
 import '../styles/sign.css'
 
-const signSchema = z.object({
-    username: z.string().min(9, '用户名长度必须大于 8').regex(/^\d+$/, '用户名必须为纯数字'),
-    password: z.string().min(9, '密码长度必须大于 8'),
-})
+function validateSignInput(username: string, password: string): string | null {
+    if (username.length < 9) {
+        return '用户名长度必须大于 8'
+    }
+    if (!/^\d+$/.test(username)) {
+        return '用户名必须为纯数字'
+    }
+    if (password.length < 9) {
+        return '密码长度必须大于 8'
+    }
+    return null
+}
 
 function encodeBase64(value: string) {
     const bytes = new TextEncoder().encode(value)
@@ -54,12 +61,11 @@ export default function SignPage() {
 
         lastSubmitAtRef.current = now
 
-        const parsed = signSchema.safeParse({ username, password })
+        const validationError = validateSignInput(username, password)
 
-        if (!parsed.success) {
-            const firstIssue = parsed.error.issues[0]?.message ?? '输入内容不合法'
+        if (validationError) {
             snackbar({
-                message: firstIssue,
+                message: validationError,
                 closeable: true,
                 placement: 'top',
             })

@@ -1,20 +1,58 @@
-import { z } from 'zod'
 import { fail, success } from '@/lib/server/api'
 import { getConfig, setConfig, getUserAutoSleep, setUserAutoSleep } from '@/lib/db'
 
-const DEFAULT_CONFIG = {
+type Frequency = 'daily' | 'workday' | 'custom'
+
+type AutoSleepConfig = {
+    enabled: boolean
+    time: string
+    frequency: Frequency
+    days: number[]
+}
+
+const DEFAULT_CONFIG: AutoSleepConfig = {
     enabled: false,
     time: '23:00',
     frequency: 'daily',
     days: [],
 }
 
-const configSchema = z.object({
-    enabled: z.boolean(),
-    time: z.string().regex(/^\d{2}:\d{2}$/),
-    frequency: z.enum(['daily', 'workday', 'custom']),
-    days: z.array(z.number().int().min(0).max(6)),
-})
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isFrequency(value: unknown): value is Frequency {
+    return value === 'daily' || value === 'workday' || value === 'custom'
+}
+
+function isDaysArray(value: unknown): value is number[] {
+    return (
+        Array.isArray(value) &&
+        value.every((day) => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6)
+    )
+}
+
+function parseConfig(value: unknown): AutoSleepConfig | null {
+    if (!isRecord(value)) {
+        return null
+    }
+    if (
+        typeof value.enabled !== 'boolean' ||
+        typeof value.time !== 'string' ||
+        !/^\d{2}:\d{2}$/.test(value.time) ||
+        !isFrequency(value.frequency) ||
+        !isDaysArray(value.days)
+    ) {
+        return null
+    }
+
+    return {
+        enabled: value.enabled,
+        time: value.time,
+        frequency: value.frequency,
+        days: [...value.days],
+    }
+}
 
 function readCookie(rawCookie: string | null, key: string) {
     if (!rawCookie) return null
@@ -57,14 +95,14 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
     try {
         const body = await request.json()
-        const parsed = configSchema.safeParse(body)
+        const parsedConfig = parseConfig(body)
 
-        if (!parsed.success) {
+        if (!parsedConfig) {
             return fail(1005, '请求的内容不符合要求')
         }
 
         const userId = readCookie(request.headers.get('cookie'), 'id')
-        const serialized = JSON.stringify(parsed.data)
+        const serialized = JSON.stringify(parsedConfig)
 
         if (userId) {
             setUserAutoSleep(userId, serialized)
@@ -72,7 +110,7 @@ export async function POST(request: Request) {
             setConfig('auto_sleep', serialized)
         }
 
-        return success(parsed.data)
+        return success(parsedConfig)
     } catch {
         return fail(1000, '请求内容错误')
     }

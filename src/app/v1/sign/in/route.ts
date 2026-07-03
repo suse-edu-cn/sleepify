@@ -1,26 +1,41 @@
 import { Buffer } from 'node:buffer'
 import axios from 'axios'
-import { z } from 'zod'
 import { getConfig, upsertUser } from '@/lib/db'
 import { decrypt } from '@/lib/crypto/ecc'
 import { fail, internalError, success } from '@/lib/server/api'
 import { upstream } from '@/lib/server/upstream'
 
-const payloadSchema = z.object({
-    payload: z.string(),
-})
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
-const signBodySchema = z.object({
-    username: z.string(),
-    password: z.string(),
-})
+function parsePayload(value: unknown): { payload: string } | null {
+    if (!isRecord(value) || typeof value.payload !== 'string') {
+        return null
+    }
+    return { payload: value.payload }
+}
+
+function parseSignBody(value: unknown): { username: string; password: string } | null {
+    if (
+        !isRecord(value) ||
+        typeof value.username !== 'string' ||
+        typeof value.password !== 'string'
+    ) {
+        return null
+    }
+    return {
+        username: value.username,
+        password: value.password,
+    }
+}
 
 export async function POST(request: Request) {
     try {
         const rawBody = await request.json().catch(() => null)
-        const payloadParsed = payloadSchema.safeParse(rawBody)
+        const payloadData = parsePayload(rawBody)
 
-        if (!payloadParsed.success) {
+        if (!payloadData) {
             return fail(1000, '请求内容错误')
         }
 
@@ -31,16 +46,16 @@ export async function POST(request: Request) {
 
         let decryptedJson: string
         try {
-            const decryptedBytes = await decrypt(payloadParsed.data.payload, privateKey)
+            const decryptedBytes = await decrypt(payloadData.payload, privateKey)
             decryptedJson = new TextDecoder().decode(decryptedBytes)
         } catch (e) {
             console.error('[sign/in] ECC decrypt failed:', e)
             return fail(1000, '请求内容错误')
         }
 
-        const parsed = signBodySchema.safeParse(JSON.parse(decryptedJson))
+        const signBody = parseSignBody(JSON.parse(decryptedJson))
 
-        if (!parsed.success) {
+        if (!signBody) {
             return fail(1000, '请求内容错误')
         }
 
@@ -49,8 +64,8 @@ export async function POST(request: Request) {
                 token: string
                 user: { student_data: { id: string } }
             }>('/auth/login/', {
-                username: parsed.data.username,
-                password: Buffer.from(parsed.data.password, 'base64').toString('utf-8'),
+                username: signBody.username,
+                password: Buffer.from(signBody.password, 'base64').toString('utf-8'),
             })
 
             const token = upstreamResponse.data.token
