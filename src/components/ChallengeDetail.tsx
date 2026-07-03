@@ -49,27 +49,40 @@ function formatTime(value: string | null) {
 export default function ChallengeDetail() {
     const { id } = useParams<{ id: string }>()
     const [detail, setDetail] = useState<ChallengeDetail | null>(null)
-    const [loading, setLoading] = useState(true)
+    const [loadedId, setLoadedId] = useState<string | null>(null)
     const [joining, setJoining] = useState(false)
-
-    const fetchDetail = useCallback(async () => {
-        setLoading(true)
-
-        try {
-            const data = await requestApi<ChallengeDetail>({
-                url: `/points/challenges/${id}`,
-                method: 'GET',
-            })
-
-            setDetail(data)
-        } finally {
-            setLoading(false)
-        }
-    }, [id])
+    const loading = loadedId !== id
 
     useEffect(() => {
+        let active = true
+
+        const fetchDetail = async () => {
+            try {
+                const data = await requestApi<ChallengeDetail>({
+                    url: `/points/challenges/${id}`,
+                    method: 'GET',
+                })
+
+                if (active) {
+                    setDetail(data)
+                }
+            } catch {
+                if (active) {
+                    setDetail(null)
+                }
+            } finally {
+                if (active) {
+                    setLoadedId(id)
+                }
+            }
+        }
+
         void fetchDetail()
-    }, [fetchDetail])
+
+        return () => {
+            active = false
+        }
+    }, [id])
 
     const handleJoin = useCallback(async () => {
         const confirmed = await confirm({

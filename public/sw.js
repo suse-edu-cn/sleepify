@@ -82,23 +82,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request))
 })
 
-async function cacheFirst(request) {
-    const cache = await caches.open(RUNTIME_CACHE)
-    const cached = await cache.match(request)
-
-    if (cached) {
-        return cached
-    }
-
-    const response = await fetch(request)
-    if (response && response.status === 200) {
-        cache.put(request, response.clone())
-        trimCache(RUNTIME_CACHE, RUNTIME_MAX_ENTRIES)
-    }
-
-    return response
-}
-
 async function networkFirst(request) {
     const cache = await caches.open(RUNTIME_CACHE)
     try {
@@ -108,7 +91,7 @@ async function networkFirst(request) {
             trimCache(RUNTIME_CACHE, RUNTIME_MAX_ENTRIES)
         }
         return response
-    } catch (error) {
+    } catch {
         const cached = await cache.match(request)
         if (cached) {
             return cached

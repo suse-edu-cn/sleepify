@@ -27,21 +27,6 @@ export default function AutoSleepCard() {
         days: [],
     })
 
-    const fetchAutoSleepConfig = useCallback(async () => {
-        setAutoSleepLoading(true)
-        try {
-            const data = await requestApi<AutoSleepConfig>({
-                url: '/sleep/config',
-                method: 'GET',
-            })
-            setDraftConfig(data)
-        } catch {
-            // keep default
-        } finally {
-            setAutoSleepLoading(false)
-        }
-    }, [])
-
     const submitAutoSleepConfig = useCallback(async () => {
         setSaving(true)
         try {
@@ -76,8 +61,32 @@ export default function AutoSleepCard() {
     }, [draftConfig])
 
     useEffect(() => {
+        let active = true
+
+        const fetchAutoSleepConfig = async () => {
+            try {
+                const data = await requestApi<AutoSleepConfig>({
+                    url: '/sleep/config',
+                    method: 'GET',
+                })
+                if (active) {
+                    setDraftConfig(data)
+                }
+            } catch {
+                // keep default
+            } finally {
+                if (active) {
+                    setAutoSleepLoading(false)
+                }
+            }
+        }
+
         void fetchAutoSleepConfig()
-    }, [fetchAutoSleepConfig])
+
+        return () => {
+            active = false
+        }
+    }, [])
 
     return (
         <mdui-card className="sleepify-card">

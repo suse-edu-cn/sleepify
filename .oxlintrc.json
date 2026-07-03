@@ -20,7 +20,6 @@
         "react/exhaustive-deps": "warn",
         "react/react-in-jsx-scope": "off",
         "react/no-unknown-property": "off",
-        "react/set-state-in-effect": "warn",
         "no-unused-vars": "warn",
         "no-unused-expressions": "warn"
     },

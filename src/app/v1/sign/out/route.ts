@@ -1,4 +1,3 @@
-import axios from 'axios'
 import type { NextResponse } from 'next/server'
 import { deactivateUser } from '@/lib/db'
 import { fail, internalError, success } from '@/lib/server/api'

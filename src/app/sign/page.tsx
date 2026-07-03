@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { z } from 'zod'
 import { snackbar } from 'mdui/functions/snackbar.js'
@@ -24,17 +24,19 @@ function encodeBase64(value: string) {
     return btoa(binary)
 }
 
+const emptySubscribe = () => () => {}
+
 export default function SignPage() {
     const router = useRouter()
     const [username, setUsername] = useState('')
     const [password, setPassword] = useState('')
     const [submitting, setSubmitting] = useState(false)
-    const [isAndroid, setIsAndroid] = useState(false)
+    const isAndroid = useSyncExternalStore(
+        emptySubscribe,
+        () => /android/i.test(navigator.userAgent),
+        () => false
+    )
     const lastSubmitAtRef = useRef(0)
-
-    useEffect(() => {
-        setIsAndroid(/android/i.test(navigator.userAgent))
-    }, [])
 
     const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault()

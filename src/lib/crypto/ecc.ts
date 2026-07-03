@@ -1,12 +1,5 @@
 import { p256 } from '@noble/curves/nist.js'
-import {
-    EC_UNCOMPRESSED_PREFIX,
-    EC_POINT_SIZE,
-    AES_TAG_SIZE,
-    AES_IV_SIZE,
-    HKDF_INFO,
-    HKDF_SALT,
-} from './constants'
+import { EC_POINT_SIZE, AES_TAG_SIZE, AES_IV_SIZE, HKDF_INFO, HKDF_SALT } from './constants'
 
 function getCrypto(): SubtleCrypto {
     return globalThis.crypto.subtle

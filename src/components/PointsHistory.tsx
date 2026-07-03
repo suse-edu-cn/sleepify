@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { requestApi } from '@/lib/request/client'
 
 type PointsHistoryItem = {
@@ -14,24 +14,32 @@ export default function PointsHistory() {
     const [history, setHistory] = useState<PointsHistoryItem[]>([])
     const [loading, setLoading] = useState(true)
 
-    const fetchHistory = useCallback(async () => {
-        setLoading(true)
+    useEffect(() => {
+        let active = true
 
-        try {
-            const data = await requestApi<PointsHistoryItem[]>({
-                url: '/points/history',
-                method: 'GET',
-            })
+        const fetchHistory = async () => {
+            try {
+                const data = await requestApi<PointsHistoryItem[]>({
+                    url: '/points/history',
+                    method: 'GET',
+                })
 
-            setHistory(data)
-        } finally {
-            setLoading(false)
+                if (active) {
+                    setHistory(data)
+                }
+            } finally {
+                if (active) {
+                    setLoading(false)
+                }
+            }
+        }
+
+        void fetchHistory()
+
+        return () => {
+            active = false
         }
     }, [])
-
-    useEffect(() => {
-        void fetchHistory()
-    }, [fetchHistory])
 
     if (loading) {
         return (

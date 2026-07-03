@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import '../styles/info.css'
 import { useRouter } from 'next/navigation'
 import { confirm } from 'mdui/functions/confirm.js'
@@ -31,15 +31,17 @@ async function copyText(text: string) {
     }
 }
 
+const emptySubscribe = () => () => {}
+
 export default function InfoPage() {
     const router = useRouter()
     const { user, userLoading, clearUser } = useUserState()
     const [signingOut, setSigningOut] = useState(false)
-    const [isAndroid, setIsAndroid] = useState(false)
-
-    useEffect(() => {
-        setIsAndroid(/android/i.test(navigator.userAgent))
-    }, [])
+    const isAndroid = useSyncExternalStore(
+        emptySubscribe,
+        () => /android/i.test(navigator.userAgent),
+        () => false
+    )
 
     const onSignOut = async () => {
         if (signingOut) {

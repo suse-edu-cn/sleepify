@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { requestApi } from '@/lib/request/client'
 
@@ -47,24 +47,32 @@ export default function ChallengesList() {
     const [challenges, setChallenges] = useState<Challenge[]>([])
     const [loading, setLoading] = useState(true)
 
-    const fetchChallenges = useCallback(async () => {
-        setLoading(true)
+    useEffect(() => {
+        let active = true
 
-        try {
-            const data = await requestApi<Challenge[]>({
-                url: '/points/challenges',
-                method: 'GET',
-            })
+        const fetchChallenges = async () => {
+            try {
+                const data = await requestApi<Challenge[]>({
+                    url: '/points/challenges',
+                    method: 'GET',
+                })
 
-            setChallenges(data)
-        } finally {
-            setLoading(false)
+                if (active) {
+                    setChallenges(data)
+                }
+            } finally {
+                if (active) {
+                    setLoading(false)
+                }
+            }
+        }
+
+        void fetchChallenges()
+
+        return () => {
+            active = false
         }
     }, [])
-
-    useEffect(() => {
-        void fetchChallenges()
-    }, [fetchChallenges])
 
     return (
         <section className="sleepify-page">
