@@ -42,7 +42,9 @@ async function autoPunchForUser(userId: string, token: string, config: AutoSleep
     const headers = getAuthHeader(token)
 
     try {
-        const statusRes = await upstream.get('/sleep/today_status/', { headers })
+        const statusRes = await upstream.get<{ status?: string }>('/sleep/today_status/', {
+            headers,
+        })
         const status = statusRes.data?.status
 
         if (status !== 'NO_RECORD' && status !== 'COMPLETED') {

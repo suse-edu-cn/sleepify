@@ -1,6 +1,6 @@
-import axios from 'axios'
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
+import { isHttpError } from '@/utils/request'
 
 type UpstreamStartSleep = {
     start_time: string
@@ -40,10 +40,9 @@ export async function GET(request: Request) {
         }
 
         if (
-            axios.isAxiosError(error) &&
-            error.response?.status === 400 &&
-            (error.response.data as { error?: string } | undefined)?.error ===
-                '已有进行中的睡眠记录'
+            isHttpError(error) &&
+            error.status === 400 &&
+            (error.data as { error?: string } | undefined)?.error === '已有进行中的睡眠记录'
         ) {
             return fail(2002, '已有进行中的睡眠记录')
         }

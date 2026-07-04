@@ -1,6 +1,6 @@
-import axios from 'axios'
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
+import { isHttpError } from '@/utils/request'
 
 type UpstreamChallengeDetail = {
     id: number
@@ -90,7 +90,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             return fail(1002, '登录状态无效')
         }
 
-        if (axios.isAxiosError(error) && error.response?.status === 404) {
+        if (isHttpError(error) && error.status === 404) {
             return fail(2004, '未找到挑战信息')
         }
 
@@ -127,8 +127,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             return fail(1002, '登录状态无效')
         }
 
-        if (axios.isAxiosError(error) && error.response?.status === 400) {
-            const detail = (error.response.data as { detail?: string }).detail
+        if (isHttpError(error) && error.status === 400) {
+            const detail = (error.data as { detail?: string } | undefined)?.detail
 
             if (detail === '您正在进行此挑战') {
                 return fail(1011, '挑战正在进行中')

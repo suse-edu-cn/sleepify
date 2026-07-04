@@ -18,7 +18,6 @@
     },
     "dependencies": {
         "@noble/curves": "^2.5.0",
-        "axios": "^1.22.0",
         "mdui": "^2.1.5",
         "next": "16.5.1",
         "node-cron": "^4.6.0",

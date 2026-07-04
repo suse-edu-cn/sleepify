@@ -1,6 +1,6 @@
-import axios from 'axios'
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
+import { isHttpError } from '@/utils/request'
 
 type UpstreamInfoData = {
     student_number: string
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
             return fail(1002, '登录状态无效')
         }
 
-        if (axios.isAxiosError(error) && error.response?.status === 404) {
+        if (isHttpError(error) && error.status === 404) {
             return fail(2003, '未找到学生信息')
         }
 

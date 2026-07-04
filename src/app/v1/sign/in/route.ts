@@ -1,9 +1,9 @@
 import { Buffer } from 'node:buffer'
-import axios from 'axios'
 import { getConfig, upsertUser } from '@/lib/db'
 import { decrypt } from '@/lib/crypto/ecc'
 import { fail, internalError, success } from '@/lib/server/api'
 import { upstream } from '@/lib/server/upstream'
+import { isHttpError } from '@/utils/request'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -100,10 +100,10 @@ export async function POST(request: Request) {
             return response
         } catch (error) {
             if (
-                axios.isAxiosError(error) &&
-                error.response?.status === 400 &&
+                isHttpError(error) &&
+                error.status === 400 &&
                 Array.isArray(
-                    (error.response.data as { non_field_errors?: string[] }).non_field_errors
+                    (error.data as { non_field_errors?: string[] } | undefined)?.non_field_errors
                 )
             ) {
                 return fail(2001, '登录失败，用户名或密码错误')
