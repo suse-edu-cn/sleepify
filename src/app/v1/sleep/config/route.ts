@@ -1,5 +1,7 @@
+import type { NextRequest } from 'next/server'
 import { fail, success } from '@/lib/server/api'
-import { getConfig, setConfig, getUserAutoSleep, setUserAutoSleep } from '@/lib/db'
+import { setUserAutoSleep } from '@/lib/db'
+import { authenticateRequest } from '@/lib/server/auth'
 
 type Frequency = 'daily' | 'workday' | 'custom'
 
@@ -28,7 +30,9 @@ function isFrequency(value: unknown): value is Frequency {
 function isDaysArray(value: unknown): value is number[] {
     return (
         Array.isArray(value) &&
-        value.every((day) => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6)
+        value.every(
+            (day) => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6
+        )
     )
 }
 
@@ -54,45 +58,33 @@ function parseConfig(value: unknown): AutoSleepConfig | null {
     }
 }
 
-function readCookie(rawCookie: string | null, key: string) {
-    if (!rawCookie) return null
-    return (
-        rawCookie
-            .split(';')
-            .map((item) => item.trim())
-            .find((item) => item.startsWith(`${key}=`))
-            ?.replace(`${key}=`, '') ?? null
-    )
-}
-
-function getConfigForUser(userId: string | null) {
-    if (userId) {
-        const raw = getUserAutoSleep(userId)
-        if (raw) {
-            try {
-                return JSON.parse(raw)
-            } catch {
-                return DEFAULT_CONFIG
-            }
-        }
+function parseStoredConfig(raw: string | null): AutoSleepConfig {
+    if (!raw) {
         return DEFAULT_CONFIG
     }
 
-    const raw = getConfig('auto_sleep')
-    if (!raw) return DEFAULT_CONFIG
     try {
-        return JSON.parse(raw)
+        return parseConfig(JSON.parse(raw)) ?? DEFAULT_CONFIG
     } catch {
         return DEFAULT_CONFIG
     }
 }
 
-export async function GET(request: Request) {
-    const userId = readCookie(request.headers.get('cookie'), 'id')
-    return success(getConfigForUser(userId))
+export async function GET(request: NextRequest) {
+    const auth = authenticateRequest(request)
+    if (!auth.ok) {
+        return auth.response
+    }
+
+    return success(parseStoredConfig(auth.user.auto_sleep))
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+    const auth = authenticateRequest(request)
+    if (!auth.ok) {
+        return auth.response
+    }
+
     try {
         const body = await request.json()
         const parsedConfig = parseConfig(body)
@@ -101,14 +93,7 @@ export async function POST(request: Request) {
             return fail(1005, '请求的内容不符合要求')
         }
 
-        const userId = readCookie(request.headers.get('cookie'), 'id')
-        const serialized = JSON.stringify(parsedConfig)
-
-        if (userId) {
-            setUserAutoSleep(userId, serialized)
-        } else {
-            setConfig('auto_sleep', serialized)
-        }
+        setUserAutoSleep(auth.user.user_id, JSON.stringify(parsedConfig))
 
         return success(parsedConfig)
     } catch {

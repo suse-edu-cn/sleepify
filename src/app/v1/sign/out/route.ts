@@ -1,26 +1,11 @@
-import type { NextResponse } from 'next/server'
-import { deactivateUser } from '@/lib/db'
+import type { NextRequest, NextResponse } from 'next/server'
+import { deactivateUserByToken } from '@/lib/db'
 import { fail, internalError, success } from '@/lib/server/api'
+import { getTokenFromRequest } from '@/lib/server/auth'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 
-function readCookie(rawCookie: string | null, key: string) {
-    if (!rawCookie) {
-        return null
-    }
-
-    return (
-        rawCookie
-            .split(';')
-            .map((item) => item.trim())
-            .find((item) => item.startsWith(`${key}=`))
-            ?.replace(`${key}=`, '') ?? null
-    )
-}
-
-export async function POST(request: Request) {
-    const rawCookie = request.headers.get('cookie')
-    const token = readCookie(rawCookie, 'token')
-    const userId = readCookie(rawCookie, 'id')
+export async function POST(request: NextRequest) {
+    const token = getTokenFromRequest(request)
 
     if (!token) {
         return fail(1001, '未检测到登录状态')
@@ -53,11 +38,11 @@ export async function POST(request: Request) {
             headers: getAuthHeader(token),
         })
 
-        if (userId) deactivateUser(userId)
+        deactivateUserByToken(token)
         return clearCookies(success({}))
     } catch (error) {
         if (isInvalidTokenError(error)) {
-            if (userId) deactivateUser(userId)
+            deactivateUserByToken(token)
             return clearCookies(fail(1002, '登录状态无效'))
         }
 

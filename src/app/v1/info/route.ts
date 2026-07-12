@@ -1,4 +1,6 @@
+import type { NextRequest } from 'next/server'
 import { fail, internalError, success } from '@/lib/server/api'
+import { authenticateRequest } from '@/lib/server/auth'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
 
@@ -9,44 +11,22 @@ type UpstreamInfoData = {
     points: number
 }
 
-function readCookie(rawCookie: string | null, key: string) {
-    if (!rawCookie) {
-        return null
-    }
-
-    return (
-        rawCookie
-            .split(';')
-            .map((item) => item.trim())
-            .find((item) => item.startsWith(`${key}=`))
-            ?.replace(`${key}=`, '') ?? null
-    )
-}
-
-export async function GET(request: Request) {
-    const rawCookie = request.headers.get('cookie')
-    const token = readCookie(rawCookie, 'token')
-
-    if (!token) {
-        return fail(1001, '未检测到登录状态')
-    }
-
-    const id = readCookie(rawCookie, 'id')
-
-    if (!id) {
-        return fail(1000, '请求内容错误')
+export async function GET(request: NextRequest) {
+    const auth = authenticateRequest(request)
+    if (!auth.ok) {
+        return auth.response
     }
 
     try {
         const upstreamResponse = await upstream.get<UpstreamInfoData>(
-            `/students/${encodeURIComponent(id)}/`,
+            `/students/${encodeURIComponent(auth.user.user_id)}/`,
             {
-                headers: getAuthHeader(token),
+                headers: getAuthHeader(auth.token),
             }
         )
 
         return success({
-            id,
+            id: auth.user.user_id,
             number: upstreamResponse.data.student_number,
             class: upstreamResponse.data.class_name,
             qq: upstreamResponse.data.qq,

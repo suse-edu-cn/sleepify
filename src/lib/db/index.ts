@@ -27,6 +27,15 @@ db.exec(`
     )
 `)
 
+db.exec('CREATE INDEX IF NOT EXISTS idx_users_token ON users (token)')
+
+export type UserRecord = {
+    user_id: string
+    token: string
+    auto_sleep: string | null
+    active: number
+}
+
 export function getConfig(key: string): string | null {
     const row = db.prepare('SELECT value FROM config WHERE key = ?').get(key) as
         | { value: string }
@@ -53,8 +62,12 @@ export function upsertUser(userId: string, token: string) {
 }
 
 export function getUser(userId: string) {
-    return db.prepare('SELECT * FROM users WHERE user_id = ?').get(userId) as
-        | { user_id: string; token: string; auto_sleep: string | null; active: number }
+    return db.prepare('SELECT * FROM users WHERE user_id = ?').get(userId) as UserRecord | undefined
+}
+
+export function getActiveUserByToken(token: string) {
+    return db.prepare('SELECT * FROM users WHERE token = ? AND active = 1').get(token) as
+        | UserRecord
         | undefined
 }
 
@@ -75,8 +88,8 @@ export function getUserAutoSleep(userId: string) {
     return row?.auto_sleep ?? null
 }
 
-export function deactivateUser(userId: string) {
-    db.prepare('UPDATE users SET active = 0 WHERE user_id = ?').run(userId)
+export function deactivateUserByToken(token: string) {
+    db.prepare('UPDATE users SET active = 0 WHERE token = ?').run(token)
 }
 
 if (!getConfig('ecc_private_key')) {
