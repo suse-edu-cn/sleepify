@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { snackbar } from 'mdui/functions/snackbar.js'
 import { ApiRequestError, requestApi } from '@/lib/request/client'
@@ -11,6 +11,17 @@ import type { UserInfo } from '@/types/user'
 
 type RefreshOptions = {
     clearBeforeLoad?: boolean
+}
+
+type ResourceKey = 'user' | 'sleepStatus' | 'sleepRanking' | 'pointsRanking' | 'challenges'
+
+type RunRefreshParams<T> = {
+    key: ResourceKey
+    options?: RefreshOptions
+    setData: (value: T | null) => void
+    setLoading: (value: boolean) => void
+    fetcher: () => Promise<T>
+    onError?: (error: unknown) => Promise<void> | void
 }
 
 type UserStateContextValue = {
@@ -47,147 +58,159 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
     const [pointsRankingLoading, setPointsRankingLoading] = useState(false)
     const [challenges, setChallenges] = useState<CurrentChallenge[] | null>(null)
     const [challengesLoading, setChallengesLoading] = useState(false)
+    const initializedRef = useRef(false)
+    const sessionVersionRef = useRef(0)
+    const inFlightRef = useRef<Partial<Record<ResourceKey, Promise<unknown>>>>({})
 
-    const refreshUser = useCallback(async (options?: RefreshOptions) => {
-        const clearBeforeLoad = options?.clearBeforeLoad ?? true
-
-        if (clearBeforeLoad) {
-            setUser(null)
-        }
-
-        setUserLoading(true)
-
-        try {
-            const data = await requestApi<UserInfo>({
-                url: '/info',
-                method: 'GET',
-            })
-
-            setUser(data)
-            return data
-        } catch (error) {
-            if (error instanceof ApiRequestError) {
-                if (error.code === 1002) {
-                    snackbar({
-                        message: '登录状态失效，请重新登录',
-                        closeable: true,
-                        placement: 'top',
-                    })
-                }
-
-                if (error.code === 1001 || error.code === 1002) {
-                    await fetch('/v1/sign/out', { method: 'POST' }).catch(() => {})
-                    window.location.replace('/sign')
-                }
+    const runRefresh = useCallback(
+        <T,>({ key, options, setData, setLoading, fetcher, onError }: RunRefreshParams<T>) => {
+            const existing = inFlightRef.current[key] as Promise<T | null> | undefined
+            if (existing) {
+                return existing
             }
 
-            return null
-        } finally {
-            setUserLoading(false)
-        }
-    }, [])
+            const version = sessionVersionRef.current
+            const clearBeforeLoad = options?.clearBeforeLoad ?? true
 
-    const refreshSleepStatus = useCallback(async (options?: RefreshOptions) => {
-        const clearBeforeLoad = options?.clearBeforeLoad ?? true
+            if (clearBeforeLoad) {
+                setData(null)
+            }
 
-        if (clearBeforeLoad) {
-            setSleepStatus(null)
-        }
+            setLoading(true)
 
-        setSleepLoading(true)
+            let task: Promise<T | null> | null = null
+            task = (async () => {
+                try {
+                    const data = await fetcher()
+                    if (sessionVersionRef.current === version) {
+                        setData(data)
+                    }
+                    return data
+                } catch (error) {
+                    if (sessionVersionRef.current === version && onError) {
+                        await onError(error)
+                    }
+                    return null
+                } finally {
+                    if (inFlightRef.current[key] === task) {
+                        delete inFlightRef.current[key]
+                    }
+                    if (sessionVersionRef.current === version) {
+                        setLoading(false)
+                    }
+                }
+            })()
 
-        try {
-            const data = await requestApi<SleepStatusData>({
-                url: '/sleep/status',
-                method: 'GET',
-            })
+            inFlightRef.current[key] = task
+            return task
+        },
+        []
+    )
 
-            setSleepStatus(data)
-            return data
-        } catch {
-            return null
-        } finally {
-            setSleepLoading(false)
-        }
-    }, [])
+    const refreshUser = useCallback(
+        (options?: RefreshOptions) =>
+            runRefresh<UserInfo>({
+                key: 'user',
+                options,
+                setData: setUser,
+                setLoading: setUserLoading,
+                fetcher: () =>
+                    requestApi<UserInfo>({
+                        url: '/info',
+                        method: 'GET',
+                    }),
+                onError: async (error) => {
+                    if (error instanceof ApiRequestError) {
+                        if (error.code === 1002) {
+                            snackbar({
+                                message: '登录状态失效，请重新登录',
+                                closeable: true,
+                                placement: 'top',
+                            })
+                        }
+
+                        if (error.code === 1001 || error.code === 1002) {
+                            await fetch('/v1/sign/out', { method: 'POST' }).catch(() => {})
+                            window.location.replace('/sign')
+                        }
+                    }
+                },
+            }),
+        [runRefresh]
+    )
+
+    const refreshSleepStatus = useCallback(
+        (options?: RefreshOptions) =>
+            runRefresh<SleepStatusData>({
+                key: 'sleepStatus',
+                options,
+                setData: setSleepStatus,
+                setLoading: setSleepLoading,
+                fetcher: () =>
+                    requestApi<SleepStatusData>({
+                        url: '/sleep/status',
+                        method: 'GET',
+                    }),
+            }),
+        [runRefresh]
+    )
 
     const updateSleepStatus = useCallback((value: SleepStatusData | null) => {
         setSleepStatus(value)
     }, [])
 
-    const refreshSleepRanking = useCallback(async (options?: RefreshOptions) => {
-        const clearBeforeLoad = options?.clearBeforeLoad ?? true
+    const refreshSleepRanking = useCallback(
+        (options?: RefreshOptions) =>
+            runRefresh<SleepRankingItem[]>({
+                key: 'sleepRanking',
+                options,
+                setData: setSleepRanking,
+                setLoading: setSleepRankingLoading,
+                fetcher: () =>
+                    requestApi<SleepRankingItem[]>({
+                        url: '/sleep/ranking',
+                        method: 'GET',
+                    }),
+            }),
+        [runRefresh]
+    )
 
-        if (clearBeforeLoad) {
-            setSleepRanking(null)
-        }
+    const refreshPointsRanking = useCallback(
+        (options?: RefreshOptions) =>
+            runRefresh<PointsRankingItem[]>({
+                key: 'pointsRanking',
+                options,
+                setData: setPointsRanking,
+                setLoading: setPointsRankingLoading,
+                fetcher: () =>
+                    requestApi<PointsRankingItem[]>({
+                        url: '/points/ranking',
+                        method: 'GET',
+                    }),
+            }),
+        [runRefresh]
+    )
 
-        setSleepRankingLoading(true)
-
-        try {
-            const data = await requestApi<SleepRankingItem[]>({
-                url: '/sleep/ranking',
-                method: 'GET',
-            })
-
-            setSleepRanking(data)
-            return data
-        } catch {
-            return null
-        } finally {
-            setSleepRankingLoading(false)
-        }
-    }, [])
-
-    const refreshPointsRanking = useCallback(async (options?: RefreshOptions) => {
-        const clearBeforeLoad = options?.clearBeforeLoad ?? true
-
-        if (clearBeforeLoad) {
-            setPointsRanking(null)
-        }
-
-        setPointsRankingLoading(true)
-
-        try {
-            const data = await requestApi<PointsRankingItem[]>({
-                url: '/points/ranking',
-                method: 'GET',
-            })
-
-            setPointsRanking(data)
-            return data
-        } catch {
-            return null
-        } finally {
-            setPointsRankingLoading(false)
-        }
-    }, [])
-
-    const refreshChallenges = useCallback(async (options?: RefreshOptions) => {
-        const clearBeforeLoad = options?.clearBeforeLoad ?? true
-
-        if (clearBeforeLoad) {
-            setChallenges(null)
-        }
-
-        setChallengesLoading(true)
-
-        try {
-            const data = await requestApi<CurrentChallenge[]>({
-                url: '/points/challenges/current',
-                method: 'GET',
-            })
-
-            setChallenges(data)
-            return data
-        } catch {
-            return null
-        } finally {
-            setChallengesLoading(false)
-        }
-    }, [])
+    const refreshChallenges = useCallback(
+        (options?: RefreshOptions) =>
+            runRefresh<CurrentChallenge[]>({
+                key: 'challenges',
+                options,
+                setData: setChallenges,
+                setLoading: setChallengesLoading,
+                fetcher: () =>
+                    requestApi<CurrentChallenge[]>({
+                        url: '/points/challenges/current',
+                        method: 'GET',
+                    }),
+            }),
+        [runRefresh]
+    )
 
     const clearUser = useCallback(() => {
+        sessionVersionRef.current += 1
+        initializedRef.current = false
+        inFlightRef.current = {}
         setUser(null)
         setUserLoading(false)
         setSleepStatus(null)
@@ -201,52 +224,31 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
     }, [])
 
     useEffect(() => {
-        if (
-            pathname === '/sign' ||
-            (user && sleepStatus && sleepRanking && pointsRanking && challenges)
-        ) {
+        if (pathname === '/sign') {
+            initializedRef.current = false
             return
         }
 
-        const run = async () => {
-            const tasks = []
-
-            if (!user) {
-                tasks.push(refreshUser({ clearBeforeLoad: false }))
-            }
-
-            if (!sleepStatus) {
-                tasks.push(refreshSleepStatus({ clearBeforeLoad: false }))
-            }
-
-            if (!sleepRanking) {
-                tasks.push(refreshSleepRanking({ clearBeforeLoad: false }))
-            }
-
-            if (!pointsRanking) {
-                tasks.push(refreshPointsRanking({ clearBeforeLoad: false }))
-            }
-
-            if (!challenges) {
-                tasks.push(refreshChallenges({ clearBeforeLoad: false }))
-            }
-
-            await Promise.allSettled(tasks)
+        if (initializedRef.current) {
+            return
         }
 
-        void run()
+        initializedRef.current = true
+
+        void Promise.allSettled([
+            refreshUser({ clearBeforeLoad: false }),
+            refreshSleepStatus({ clearBeforeLoad: false }),
+            refreshSleepRanking({ clearBeforeLoad: false }),
+            refreshPointsRanking({ clearBeforeLoad: false }),
+            refreshChallenges({ clearBeforeLoad: false }),
+        ])
     }, [
-        challenges,
         pathname,
         refreshChallenges,
         refreshPointsRanking,
         refreshSleepRanking,
-        refreshUser,
         refreshSleepStatus,
-        pointsRanking,
-        sleepRanking,
-        sleepStatus,
-        user,
+        refreshUser,
     ])
 
     const value = useMemo(
