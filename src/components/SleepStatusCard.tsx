@@ -3,16 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { requestApi } from '@/lib/request/client'
 import { useUserState } from '@/components/UserStateProvider'
+import type { StartSleepData } from '@/types/sleep'
 
 import 'mdui/components/button.js'
 import 'mdui/components/circular-progress.js'
 import 'mdui/components/linear-progress.js'
 import 'mdui/components/icon.js'
-
-type StartSleepData = {
-    start_time: string
-    planned_end_time: string
-}
 
 function formatTime(value: string) {
     const date = new Date(value)

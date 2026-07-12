@@ -1,16 +1,7 @@
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
-
-type UpstreamSleepStatus =
-    | {
-          status: 'NO_RECORD'
-      }
-    | {
-          start_time: string
-          end_time: string | null
-          planned_end_time: string
-          status: 'IN_PROGRESS'
-      }
+import type { SleepStatusData } from '@/types/sleep'
+import type { UpstreamSleepStatus } from '@/types/upstream'
 
 export async function GET(request: Request) {
     const token = request.headers
@@ -30,18 +21,18 @@ export async function GET(request: Request) {
         })
 
         if (upstreamResponse.data.status === 'NO_RECORD') {
-            return success({ status: 0 })
+            return success<SleepStatusData>({ status: 0 })
         }
 
         if (upstreamResponse.data.status === 'IN_PROGRESS') {
-            return success({
+            return success<SleepStatusData>({
                 status: 1,
                 start_time: upstreamResponse.data.start_time,
                 planned_end_time: upstreamResponse.data.planned_end_time,
             })
         }
 
-        return success({ status: 0 })
+        return success<SleepStatusData>({ status: 0 })
     } catch (error) {
         if (isInvalidTokenError(error)) {
             return fail(1002, '登录状态无效')

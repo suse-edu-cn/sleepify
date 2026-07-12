@@ -1,18 +1,5 @@
 import { NextResponse } from 'next/server'
-
-type EmptyData = Record<string, never>
-
-type ApiSuccess<T extends object> = {
-    code: 0
-    message: ''
-    data: T
-}
-
-type ApiFailure = {
-    code: number
-    message: string
-    data: EmptyData
-}
+import type { ApiFailure, ApiSuccess } from '@/types/api'
 
 export function success<T extends object>(data: T, status = 200) {
     const payload: ApiSuccess<T> = {

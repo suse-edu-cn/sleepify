@@ -1,35 +1,12 @@
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
-
-type UpstreamChallengeDetail = {
-    id: number
-    name: string
-    description: string
-    challenge_type: string
-    points: number
-    is_repeatable: boolean
-    duration_days: number
-    include_weekends: boolean
-    end_date: string | null
-    is_active: boolean
-}
-
-type UpstreamStudentChallenge = {
-    challenge: number
-    challenge_type: string
-    challenge_name: string
-    challenge_points: number
-    challenge_duration: number
-    challenge_end_date: string | null
-    status: string
-    start_date: string
-    completed_at: string | null
-}
-
-type UpstreamJoinResponse = {
-    detail: string
-}
+import type { ChallengeDetail, ChallengeStatus } from '@/types/points'
+import type {
+    UpstreamChallengeDetail,
+    UpstreamJoinResponse,
+    UpstreamStudentChallenge,
+} from '@/types/upstream'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
     const token = request.headers
@@ -61,7 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         const progressingIds = new Set(currentRes.data.map((c) => c.challenge))
         const now = new Date()
 
-        let status: string
+        let status: ChallengeStatus
 
         if (item.end_date && now > new Date(item.end_date)) {
             status = 'expired'
@@ -73,7 +50,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             status = 'closed'
         }
 
-        return success({
+        return success<ChallengeDetail>({
             id: item.id,
             name: item.name,
             description: item.description,

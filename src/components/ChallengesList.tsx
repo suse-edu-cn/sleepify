@@ -3,19 +3,9 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { requestApi } from '@/lib/request/client'
+import type { Challenge, ChallengeStatus } from '@/types/points'
 
-type Challenge = {
-    id: number
-    name: string
-    description: string
-    is_onetime: boolean
-    points: number
-    duration: number
-    end_time: string | null
-    status: string
-}
-
-const STATUS_LABEL: Record<string, string> = {
+const STATUS_LABEL: Record<ChallengeStatus, string> = {
     active: '可报名',
     closed: '已关闭',
     progressing: '进行中',

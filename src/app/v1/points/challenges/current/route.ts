@@ -1,17 +1,7 @@
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
-
-type UpstreamStudentChallenge = {
-    challenge: number
-    challenge_name: string
-    challenge_type: string
-    challenge_points: number
-    challenge_duration: number
-    challenge_end_date: string | null
-    status: string
-    start_date: string
-    completed_at: string | null
-}
+import type { CurrentChallenge } from '@/types/points'
+import type { UpstreamStudentChallenge } from '@/types/upstream'
 
 export async function GET(request: Request) {
     const token = request.headers
@@ -33,7 +23,7 @@ export async function GET(request: Request) {
             }
         )
 
-        return success(
+        return success<CurrentChallenge[]>(
             upstreamResponse.data.map((item) => ({
                 id: item.challenge,
                 name: item.challenge_name,

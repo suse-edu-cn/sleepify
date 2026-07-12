@@ -1,9 +1,18 @@
 'use client'
 
 import { snackbar } from 'mdui/functions/snackbar.js'
-import type { ApiResponse } from '@/lib/request/types'
-import { ApiRequestError } from '@/lib/request/types'
+import type { ApiResponse } from '@/types/api'
 import { createRequestClient, isHttpError, type RequestConfig } from '@/utils/request'
+
+export class ApiRequestError extends Error {
+    code: number
+
+    constructor(code: number, message: string) {
+        super(message)
+        this.code = code
+        this.name = 'ApiRequestError'
+    }
+}
 
 const client = createRequestClient({
     baseURL: '/v1',

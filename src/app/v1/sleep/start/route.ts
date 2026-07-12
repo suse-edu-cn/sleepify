@@ -1,13 +1,8 @@
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
-
-type UpstreamStartSleep = {
-    start_time: string
-    end_time: string | null
-    planned_end_time: string
-    status: 'IN_PROGRESS'
-}
+import type { StartSleepData } from '@/types/sleep'
+import type { UpstreamStartSleep } from '@/types/upstream'
 
 export async function GET(request: Request) {
     const token = request.headers
@@ -30,7 +25,7 @@ export async function GET(request: Request) {
             }
         )
 
-        return success({
+        return success<StartSleepData>({
             start_time: upstreamResponse.data.start_time,
             planned_end_time: upstreamResponse.data.planned_end_time,
         })

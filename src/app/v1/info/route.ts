@@ -3,13 +3,8 @@ import { fail, internalError, success } from '@/lib/server/api'
 import { authenticateRequest } from '@/lib/server/auth'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
-
-type UpstreamInfoData = {
-    student_number: string
-    class_name: string
-    qq: string
-    points: number
-}
+import type { UpstreamInfoData } from '@/types/upstream'
+import type { UserInfo } from '@/types/user'
 
 export async function GET(request: NextRequest) {
     const auth = authenticateRequest(request)
@@ -25,7 +20,7 @@ export async function GET(request: NextRequest) {
             }
         )
 
-        return success({
+        return success<UserInfo>({
             id: auth.user.user_id,
             number: upstreamResponse.data.student_number,
             class: upstreamResponse.data.class_name,

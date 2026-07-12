@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
-import { getActiveUserByToken, type UserRecord } from '@/lib/db'
+import { getActiveUserByToken } from '@/lib/db'
 import { fail } from '@/lib/server/api'
+import type { UserRecord } from '@/types/user'
 
 export function getTokenFromRequest(request: NextRequest): string | null {
     return request.cookies.get('token')?.value || null

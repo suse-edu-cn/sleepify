@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { requestApi } from '@/lib/request/client'
-
-type PointsHistoryItem = {
-    change: number
-    reason: string
-    operator: string
-    record_date: string
-}
+import type { PointsHistoryItem } from '@/types/points'
 
 export default function PointsHistory() {
     const [history, setHistory] = useState<PointsHistoryItem[]>([])

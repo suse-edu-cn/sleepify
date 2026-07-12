@@ -1,15 +1,7 @@
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
-
-type UpstreamSleepRankingItem = {
-    student_id: string
-    name: string
-    class_name: string
-    weekly_sleep_days: number
-    monthly_sleep_days: number
-    max_continuous_days: number
-    last_sleep: string
-}
+import type { SleepRankingItem } from '@/types/sleep'
+import type { UpstreamSleepRankingItem } from '@/types/upstream'
 
 function readCookie(rawCookie: string | null, key: string) {
     if (!rawCookie) {
@@ -40,7 +32,7 @@ export async function GET(request: Request) {
             }
         )
 
-        return success(
+        return success<SleepRankingItem[]>(
             upstreamResponse.data.map((item) => ({
                 id: item.student_id,
                 name: item.name,

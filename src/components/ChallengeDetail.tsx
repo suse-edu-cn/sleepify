@@ -5,21 +5,9 @@ import { useParams } from 'next/navigation'
 import { alert } from 'mdui/functions/alert.js'
 import { confirm } from 'mdui/functions/confirm.js'
 import { requestApi } from '@/lib/request/client'
+import type { ChallengeDetail as ChallengeDetailData, ChallengeStatus } from '@/types/points'
 
-type ChallengeDetail = {
-    id: number
-    name: string
-    description: string
-    is_onetime: boolean
-    points: number
-    duration: number
-    is_repeatable: boolean
-    is_include_weekends: boolean
-    end_time: string | null
-    status: string
-}
-
-const STATUS_LABEL: Record<string, string> = {
+const STATUS_LABEL: Record<ChallengeStatus, string> = {
     active: '可报名',
     closed: '已关闭',
     progressing: '进行中',
@@ -48,7 +36,7 @@ function formatTime(value: string | null) {
 
 export default function ChallengeDetail() {
     const { id } = useParams<{ id: string }>()
-    const [detail, setDetail] = useState<ChallengeDetail | null>(null)
+    const [detail, setDetail] = useState<ChallengeDetailData | null>(null)
     const [loadedId, setLoadedId] = useState<string | null>(null)
     const [joining, setJoining] = useState(false)
     const loading = loadedId !== id
@@ -58,7 +46,7 @@ export default function ChallengeDetail() {
 
         const fetchDetail = async () => {
             try {
-                const data = await requestApi<ChallengeDetail>({
+                const data = await requestApi<ChallengeDetailData>({
                     url: `/points/challenges/${id}`,
                     method: 'GET',
                 })

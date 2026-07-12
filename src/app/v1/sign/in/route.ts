@@ -4,6 +4,7 @@ import { decrypt } from '@/lib/crypto/ecc'
 import { fail, internalError, success } from '@/lib/server/api'
 import { upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
+import type { UpstreamLoginResponse } from '@/types/upstream'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -60,10 +61,7 @@ export async function POST(request: Request) {
         }
 
         try {
-            const upstreamResponse = await upstream.post<{
-                token: string
-                user: { student_data: { id: string } }
-            }>('/auth/login/', {
+            const upstreamResponse = await upstream.post<UpstreamLoginResponse>('/auth/login/', {
                 username: signBody.username,
                 password: Buffer.from(signBody.password, 'base64').toString('utf-8'),
             })

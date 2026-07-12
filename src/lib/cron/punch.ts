@@ -1,12 +1,7 @@
 import { getAllAutoSleepUsers } from '@/lib/db'
 import { upstream, getAuthHeader, isInvalidTokenError } from '@/lib/server/upstream'
-
-type AutoSleepConfig = {
-    enabled: boolean
-    time: string
-    frequency: 'daily' | 'workday' | 'custom'
-    days: number[]
-}
+import type { AutoSleepConfig } from '@/types/sleep'
+import type { UpstreamSleepStatus } from '@/types/upstream'
 
 function shouldPunchToday(config: AutoSleepConfig): boolean {
     const today = new Date().getDay()
@@ -42,7 +37,7 @@ async function autoPunchForUser(userId: string, token: string, config: AutoSleep
     const headers = getAuthHeader(token)
 
     try {
-        const statusRes = await upstream.get<{ status?: string }>('/sleep/today_status/', {
+        const statusRes = await upstream.get<UpstreamSleepStatus>('/sleep/today_status/', {
             headers,
         })
         const status = statusRes.data?.status

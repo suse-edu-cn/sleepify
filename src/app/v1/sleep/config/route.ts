@@ -2,15 +2,7 @@ import type { NextRequest } from 'next/server'
 import { fail, success } from '@/lib/server/api'
 import { setUserAutoSleep } from '@/lib/db'
 import { authenticateRequest } from '@/lib/server/auth'
-
-type Frequency = 'daily' | 'workday' | 'custom'
-
-type AutoSleepConfig = {
-    enabled: boolean
-    time: string
-    frequency: Frequency
-    days: number[]
-}
+import type { AutoSleepConfig, AutoSleepFrequency } from '@/types/sleep'
 
 const DEFAULT_CONFIG: AutoSleepConfig = {
     enabled: false,
@@ -23,7 +15,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isFrequency(value: unknown): value is Frequency {
+function isFrequency(value: unknown): value is AutoSleepFrequency {
     return value === 'daily' || value === 'workday' || value === 'custom'
 }
 
@@ -76,7 +68,7 @@ export async function GET(request: NextRequest) {
         return auth.response
     }
 
-    return success(parseStoredConfig(auth.user.auto_sleep))
+    return success<AutoSleepConfig>(parseStoredConfig(auth.user.auto_sleep))
 }
 
 export async function POST(request: NextRequest) {
@@ -95,7 +87,7 @@ export async function POST(request: NextRequest) {
 
         setUserAutoSleep(auth.user.user_id, JSON.stringify(parsedConfig))
 
-        return success(parsedConfig)
+        return success<AutoSleepConfig>(parsedConfig)
     } catch {
         return fail(1000, '请求内容错误')
     }

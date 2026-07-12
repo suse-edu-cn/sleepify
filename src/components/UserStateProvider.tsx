@@ -4,42 +4,13 @@ import type { ReactNode } from 'react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { snackbar } from 'mdui/functions/snackbar.js'
-import { requestApi } from '@/lib/request/client'
-import { ApiRequestError } from '@/lib/request/types'
-import type { SleepStatusData } from '@/lib/sleep/types'
-import type { UserInfo } from '@/lib/user/types'
+import { ApiRequestError, requestApi } from '@/lib/request/client'
+import type { CurrentChallenge, PointsRankingItem } from '@/types/points'
+import type { SleepRankingItem, SleepStatusData } from '@/types/sleep'
+import type { UserInfo } from '@/types/user'
 
 type RefreshOptions = {
     clearBeforeLoad?: boolean
-}
-
-type CurrentChallenge = {
-    id: number
-    name: string
-    is_onetime: boolean
-    points: number
-    duration: number
-    start_date: string
-    end_date: string | null
-    completed_date: string | null
-    status: string
-}
-
-type SleepRankingItem = {
-    id: string
-    name: string
-    class_name: string
-    weekly_sleep_days: number
-    monthly_sleep_days: number
-    max_continuous_days: number
-    last_sleep: string
-}
-
-type PointsRankingItem = {
-    id: string
-    name: string
-    class_name: string
-    points: number
 }
 
 type UserStateContextValue = {

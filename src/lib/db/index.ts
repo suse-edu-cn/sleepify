@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import path from 'node:path'
 import fs from 'node:fs'
 import { generateKeyPair } from '@/lib/crypto/ecc'
+import type { AutoSleepUserRecord, UserRecord } from '@/types/user'
 
 const dataDir = path.join(process.cwd(), 'data')
 if (!fs.existsSync(dataDir)) {
@@ -28,13 +29,6 @@ db.exec(`
 `)
 
 db.exec('CREATE INDEX IF NOT EXISTS idx_users_token ON users (token)')
-
-export type UserRecord = {
-    user_id: string
-    token: string
-    auto_sleep: string | null
-    active: number
-}
 
 export function getConfig(key: string): string | null {
     const row = db.prepare('SELECT value FROM config WHERE key = ?').get(key) as
@@ -74,7 +68,7 @@ export function getActiveUserByToken(token: string) {
 export function getAllAutoSleepUsers() {
     return db
         .prepare('SELECT * FROM users WHERE active = 1 AND auto_sleep IS NOT NULL')
-        .all() as Array<{ user_id: string; token: string; auto_sleep: string; active: number }>
+        .all() as AutoSleepUserRecord[]
 }
 
 export function setUserAutoSleep(userId: string, config: string) {

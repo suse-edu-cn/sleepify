@@ -1,28 +1,7 @@
 import { fail, internalError, success } from '@/lib/server/api'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
-
-type UpstreamChallenge = {
-    id: number
-    name: string
-    description: string
-    challenge_type: string
-    points: number
-    duration_days: number
-    end_date: string | null
-    is_active: boolean
-}
-
-type UpstreamStudentChallenge = {
-    challenge: number
-    challenge_type: string
-    challenge_name: string
-    challenge_points: number
-    challenge_duration: number
-    challenge_end_date: string | null
-    status: string
-    start_date: string
-    completed_at: string | null
-}
+import type { Challenge, ChallengeStatus } from '@/types/points'
+import type { UpstreamChallenge, UpstreamStudentChallenge } from '@/types/upstream'
 
 export async function GET(request: Request) {
     const token = request.headers
@@ -49,9 +28,9 @@ export async function GET(request: Request) {
         const progressingIds = new Set(currentRes.data.map((item) => item.challenge))
         const now = new Date()
 
-        return success(
+        return success<Challenge[]>(
             challengesRes.data.map((item) => {
-                let status: string
+                let status: ChallengeStatus
 
                 if (item.end_date && now > new Date(item.end_date)) {
                     status = 'expired'

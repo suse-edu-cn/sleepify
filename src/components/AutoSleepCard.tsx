@@ -3,19 +3,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { alert } from 'mdui/functions/alert.js'
 import { requestApi } from '@/lib/request/client'
+import type { AutoSleepConfig } from '@/types/sleep'
 
 import 'mdui/components/switch.js'
 import 'mdui/components/button.js'
 import 'mdui/components/circular-progress.js'
 import 'mdui/components/select.js'
 import 'mdui/components/menu-item.js'
-
-type AutoSleepConfig = {
-    enabled: boolean
-    time: string
-    frequency: 'daily' | 'workday' | 'custom'
-    days: number[]
-}
 
 export default function AutoSleepCard() {
     const [autoSleepLoading, setAutoSleepLoading] = useState(true)

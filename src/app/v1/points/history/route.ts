@@ -2,13 +2,8 @@ import type { NextRequest } from 'next/server'
 import { fail, internalError, success } from '@/lib/server/api'
 import { authenticateRequest } from '@/lib/server/auth'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
-
-type UpstreamPointsHistoryItem = {
-    change: number
-    reason: string
-    operator: string
-    record_date: string
-}
+import type { PointsHistoryItem } from '@/types/points'
+import type { UpstreamPointsHistoryItem } from '@/types/upstream'
 
 export async function GET(request: NextRequest) {
     const auth = authenticateRequest(request)
@@ -24,7 +19,7 @@ export async function GET(request: NextRequest) {
             }
         )
 
-        return success(
+        return success<PointsHistoryItem[]>(
             upstreamResponse.data.map((item) => ({
                 change: item.change,
                 reason: item.reason,
