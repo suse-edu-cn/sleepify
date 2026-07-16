@@ -3,37 +3,78 @@ import { upstream, getAuthHeader, isInvalidTokenError } from '@/lib/server/upstr
 import type { AutoSleepConfig } from '@/types/sleep'
 import type { UpstreamSleepStatus } from '@/types/upstream'
 
-function shouldPunchToday(config: AutoSleepConfig): boolean {
-    const today = new Date().getDay()
+export const CRON_TIMEZONE = 'Asia/Shanghai'
+const AUTO_PUNCH_CONCURRENCY = 5
 
+const WEEKDAY_MAP: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+}
+
+const zonedTimeFormatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: CRON_TIMEZONE,
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+})
+
+type ZonedTimeSnapshot = {
+    hour: number
+    minute: number
+    dayOfWeek: number
+}
+
+function getZonedTimeSnapshot(date: Date): ZonedTimeSnapshot {
+    const parts = zonedTimeFormatter.formatToParts(date)
+    let weekday = ''
+    let hour = 0
+    let minute = 0
+
+    for (const part of parts) {
+        if (part.type === 'weekday') {
+            weekday = part.value
+        } else if (part.type === 'hour') {
+            hour = Number(part.value)
+        } else if (part.type === 'minute') {
+            minute = Number(part.value)
+        }
+    }
+
+    return {
+        hour,
+        minute,
+        dayOfWeek: WEEKDAY_MAP[weekday] ?? date.getDay(),
+    }
+}
+
+function shouldPunchToday(config: AutoSleepConfig, dayOfWeek: number): boolean {
     switch (config.frequency) {
         case 'daily':
             return true
         case 'workday':
-            return today >= 1 && today <= 5
+            return dayOfWeek >= 1 && dayOfWeek <= 5
         case 'custom':
-            return config.days.includes(today)
+            return config.days.includes(dayOfWeek)
         default:
             return false
     }
 }
 
-function isConfigTime(config: AutoSleepConfig): boolean {
-    const now = new Date()
+function isConfigTime(config: AutoSleepConfig, snapshot: ZonedTimeSnapshot): boolean {
     const [hh, mm] = config.time.split(':').map(Number)
-    return now.getHours() === hh && now.getMinutes() === mm
+    if (!Number.isInteger(hh) || !Number.isInteger(mm)) {
+        return false
+    }
+    return snapshot.hour === hh && snapshot.minute === mm
 }
 
-async function autoPunchForUser(userId: string, token: string, config: AutoSleepConfig) {
-    if (!isConfigTime(config)) {
-        return
-    }
-
-    if (!shouldPunchToday(config)) {
-        console.log(`[cron] [${userId}] ${config.time} 今日不在打卡计划内，跳过`)
-        return
-    }
-
+async function autoPunchForUser(userId: string, token: string) {
     const headers = getAuthHeader(token)
 
     try {
@@ -67,8 +108,10 @@ async function autoPunchForUser(userId: string, token: string, config: AutoSleep
     }
 }
 
-export async function autoPunch() {
+export async function autoPunch(now: Date = new Date()) {
+    const snapshot = getZonedTimeSnapshot(now)
     const users = getAllAutoSleepUsers()
+    const targets: Array<{ userId: string; token: string }> = []
 
     for (const user of users) {
         let config: AutoSleepConfig
@@ -78,10 +121,30 @@ export async function autoPunch() {
             continue
         }
 
-        if (!config.enabled) {
+        if (!config.enabled || !isConfigTime(config, snapshot)) {
             continue
         }
 
-        await autoPunchForUser(user.user_id, user.token, config)
+        if (!shouldPunchToday(config, snapshot.dayOfWeek)) {
+            console.log(`[cron] [${user.user_id}] ${config.time} 今日不在打卡计划内，跳过`)
+            continue
+        }
+
+        targets.push({ userId: user.user_id, token: user.token })
     }
+
+    if (targets.length === 0) {
+        return
+    }
+
+    let cursor = 0
+    const workerCount = Math.min(AUTO_PUNCH_CONCURRENCY, targets.length)
+    const workers = Array.from({ length: workerCount }, async () => {
+        while (cursor < targets.length) {
+            const target = targets[cursor++]
+            await autoPunchForUser(target.userId, target.token)
+        }
+    })
+
+    await Promise.allSettled(workers)
 }
