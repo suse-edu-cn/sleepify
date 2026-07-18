@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import '../styles/info.css'
 import { useRouter } from 'next/navigation'
-import { confirm } from 'mdui/functions/confirm.js'
+import { dialog } from 'mdui/functions/dialog.js'
 import { snackbar } from 'mdui/functions/snackbar.js'
 import { useUserState } from '@/components/UserStateProvider'
 import { requestApi } from '@/lib/request/client'
@@ -43,6 +43,12 @@ export default function InfoPage() {
         () => false
     )
 
+    const clearLocalCookies = async () => {
+        await fetch('/v1/sign/in', { method: 'DELETE' }).catch(() => {})
+        document.cookie = 'token=; path=/; max-age=0'
+        document.cookie = 'id=; path=/; max-age=0'
+    }
+
     const onSignOut = async () => {
         if (signingOut) {
             return
@@ -55,6 +61,8 @@ export default function InfoPage() {
                 url: '/sign/out',
                 method: 'POST',
             })
+        } catch {
+            await clearLocalCookies()
         } finally {
             clearUser()
             setSigningOut(false)
@@ -62,11 +70,20 @@ export default function InfoPage() {
         }
     }
 
-    const onLocalSignOut = () => {
-        document.cookie = 'token=; path=/; max-age=0'
-        document.cookie = 'id=; path=/; max-age=0'
-        clearUser()
-        router.replace('/sign')
+    const onLocalSignOut = async () => {
+        if (signingOut) {
+            return
+        }
+
+        setSigningOut(true)
+
+        try {
+            await clearLocalCookies()
+        } finally {
+            clearUser()
+            setSigningOut(false)
+            router.replace('/sign')
+        }
     }
 
     const onShare = async () => {
@@ -176,31 +193,36 @@ export default function InfoPage() {
                 loading={signingOut}
                 disabled={signingOut}
                 onClick={() => {
-                    confirm({
+                    dialog({
                         headline: '退出登录',
                         description:
-                            '是否下线其它已登录的设备？\n\n注：这可能会导致自动打卡功能失效。',
+                            '若仅退出当前设备将保留自动打卡配置，若下线全部设备会停止自动打卡。',
+                        closeOnEsc: true,
                         closeOnOverlayClick: true,
-                        confirmText: '确认下线',
-                        cancelText: '取消',
-                        onConfirm: () => {
-                            void onSignOut()
-                        },
-                        onCancel: () => {
-                            onLocalSignOut()
-                        },
-                    }).catch(() => {})
+                        stackedActions: true,
+                        actions: [
+                            {
+                                text: '仅退出当前设备',
+                                onClick: () => {
+                                    void onLocalSignOut()
+                                },
+                            },
+                            {
+                                text: '下线全部设备',
+                                onClick: () => {
+                                    void onSignOut()
+                                },
+                            },
+                            {
+                                text: '取消',
+                            },
+                        ],
+                    })
                 }}
                 suppressHydrationWarning
             >
                 退出登录
             </mdui-button>
-
-            <p className="sleepify-info-motto">
-                若你我相逢在人海里&nbsp;&nbsp;&nbsp;请你送我一束花
-                <br />
-                我想要成为一名&nbsp;&nbsp;&nbsp;艺术家
-            </p>
 
             <p className="sleepify-info-copyright">&copy; 2026 crrashh1542.</p>
         </section>
