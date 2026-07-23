@@ -130,7 +130,14 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
                         }
 
                         if (error.code === 1001 || error.code === 1002) {
-                            await fetch('/v1/sign/out', { method: 'POST' }).catch(() => {})
+                            const res = await fetch('/v1/sign/out', { method: 'POST' }).catch(
+                                () => null
+                            )
+                            if (!res) {
+                                await fetch('/v1/sign/in', { method: 'DELETE' }).catch(() => {})
+                            }
+                            document.cookie = 'token=; path=/; max-age=0'
+                            document.cookie = 'id=; path=/; max-age=0'
                             window.location.replace('/sign')
                         }
                     }

@@ -5,12 +5,6 @@ import { getTokenFromRequest } from '@/lib/server/auth'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 
 export async function POST(request: NextRequest) {
-    const token = getTokenFromRequest(request)
-
-    if (!token) {
-        return fail(1001, '未检测到登录状态')
-    }
-
     const clearCookies = (response: NextResponse) => {
         response.cookies.set({
             name: 'token',
@@ -33,6 +27,12 @@ export async function POST(request: NextRequest) {
         return response
     }
 
+    const token = getTokenFromRequest(request)
+
+    if (!token) {
+        return clearCookies(fail(1001, '未检测到登录状态'))
+    }
+
     try {
         await upstream.post('/auth/logout/', null, {
             headers: getAuthHeader(token),
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
             return clearCookies(fail(1002, '登录状态无效'))
         }
 
-        return internalError()
+        return clearCookies(internalError())
     }
 }
 
