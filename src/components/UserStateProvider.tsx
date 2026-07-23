@@ -136,8 +136,6 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
                             if (!res) {
                                 await fetch('/v1/sign/in', { method: 'DELETE' }).catch(() => {})
                             }
-                            document.cookie = 'token=; path=/; max-age=0'
-                            document.cookie = 'id=; path=/; max-age=0'
                             window.location.replace('/sign')
                         }
                     }

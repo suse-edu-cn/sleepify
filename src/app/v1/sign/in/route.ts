@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer'
 import { getConfig, upsertUser } from '@/lib/db'
 import { decrypt } from '@/lib/crypto/ecc'
 import { fail, internalError, success } from '@/lib/server/api'
+import { clearAuthCookies, setAuthCookies } from '@/lib/server/auth'
 import { upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
 import type { UpstreamLoginResponse } from '@/types/upstream'
@@ -75,27 +76,7 @@ export async function POST(request: Request) {
 
             upsertUser(id, token)
 
-            const response = success({ token, id })
-
-            response.cookies.set({
-                name: 'token',
-                value: token,
-                httpOnly: false,
-                path: '/',
-                maxAge: 2592000,
-                sameSite: 'lax',
-            })
-
-            response.cookies.set({
-                name: 'id',
-                value: id,
-                httpOnly: false,
-                path: '/',
-                maxAge: 2592000,
-                sameSite: 'lax',
-            })
-
-            return response
+            return setAuthCookies(success({ token, id }), token, id)
         } catch (error) {
             if (
                 isHttpError(error) &&
@@ -119,25 +100,5 @@ export function GET() {
 }
 
 export function DELETE() {
-    const response = success({})
-
-    response.cookies.set({
-        name: 'token',
-        value: '',
-        httpOnly: false,
-        path: '/',
-        maxAge: 0,
-        sameSite: 'lax',
-    })
-
-    response.cookies.set({
-        name: 'id',
-        value: '',
-        httpOnly: false,
-        path: '/',
-        maxAge: 0,
-        sameSite: 'lax',
-    })
-
-    return response
+    return clearAuthCookies(success({}))
 }
