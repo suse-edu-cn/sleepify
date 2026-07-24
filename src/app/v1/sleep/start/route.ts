@@ -1,16 +1,13 @@
+import type { NextRequest } from 'next/server'
 import { fail, internalError, success } from '@/lib/server/api'
+import { getTokenFromRequest } from '@/lib/server/auth'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
 import type { StartSleepData } from '@/types/sleep'
 import type { UpstreamStartSleep } from '@/types/upstream'
 
-export async function GET(request: Request) {
-    const token = request.headers
-        .get('cookie')
-        ?.split(';')
-        .map((item) => item.trim())
-        .find((item) => item.startsWith('token='))
-        ?.replace('token=', '')
+async function handleStartSleep(request: NextRequest) {
+    const token = getTokenFromRequest(request)
 
     if (!token) {
         return fail(1001, '未检测到登录状态')
@@ -44,4 +41,12 @@ export async function GET(request: Request) {
 
         return internalError()
     }
+}
+
+export async function POST(request: NextRequest) {
+    return handleStartSleep(request)
+}
+
+export async function GET(request: NextRequest) {
+    return handleStartSleep(request)
 }

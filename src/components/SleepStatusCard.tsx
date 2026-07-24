@@ -80,7 +80,7 @@ export default function SleepStatusCard() {
                             try {
                                 const started = await requestApi<StartSleepData>({
                                     url: '/sleep/start',
-                                    method: 'GET',
+                                    method: 'POST',
                                 })
 
                                 updateSleepStatus({
