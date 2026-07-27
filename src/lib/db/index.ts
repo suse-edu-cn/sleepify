@@ -4,31 +4,59 @@ import fs from 'node:fs'
 import { generateKeyPair } from '@/lib/crypto/ecc'
 import type { AutoSleepUserRecord, UserRecord } from '@/types/user'
 
-const dataDir = path.join(process.cwd(), 'data')
-if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true })
+const globalForDb = globalThis as typeof globalThis & {
+    __sleepifyDb?: DatabaseSync
 }
 
-const dbPath = path.join(dataDir, 'sleepify.db')
-const db = new DatabaseSync(dbPath)
+function initDb(): DatabaseSync {
+    const dataDir = path.join(process.cwd(), 'data')
+    if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true })
+    }
 
-db.exec(`
-    CREATE TABLE IF NOT EXISTS config (
-        key   TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-    )
-`)
+    const dbPath = path.join(dataDir, 'sleepify.db')
+    const instance = new DatabaseSync(dbPath)
 
-db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-        user_id    TEXT PRIMARY KEY,
-        token      TEXT NOT NULL,
-        auto_sleep TEXT,
-        active     INTEGER NOT NULL DEFAULT 1
-    )
-`)
+    instance.exec('PRAGMA busy_timeout = 5000')
+    instance.exec('PRAGMA journal_mode = WAL')
+    instance.exec('PRAGMA synchronous = NORMAL')
 
-db.exec('CREATE INDEX IF NOT EXISTS idx_users_token ON users (token)')
+    instance.exec(`
+        CREATE TABLE IF NOT EXISTS config (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+    `)
+
+    instance.exec(`
+        CREATE TABLE IF NOT EXISTS users (
+            user_id    TEXT PRIMARY KEY,
+            token      TEXT NOT NULL,
+            auto_sleep TEXT,
+            active     INTEGER NOT NULL DEFAULT 1
+        )
+    `)
+
+    instance.exec('CREATE INDEX IF NOT EXISTS idx_users_token ON users (token)')
+
+    const existingKey = instance
+        .prepare('SELECT value FROM config WHERE key = ?')
+        .get('ecc_private_key') as { value: string } | undefined
+
+    if (!existingKey) {
+        const { privateKey, publicKey } = generateKeyPair()
+        const insertConfig = instance.prepare(
+            'INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)'
+        )
+        insertConfig.run('ecc_private_key', privateKey)
+        insertConfig.run('ecc_public_key', publicKey)
+        console.log('[db] ECC 密钥对已生成')
+    }
+
+    return instance
+}
+
+const db = (globalForDb.__sleepifyDb ??= initDb())
 
 export function getConfig(key: string): string | null {
     const row = db.prepare('SELECT value FROM config WHERE key = ?').get(key) as
@@ -71,8 +99,11 @@ export function getAllAutoSleepUsers() {
         .all() as AutoSleepUserRecord[]
 }
 
-export function setUserAutoSleep(userId: string, config: string) {
-    db.prepare('UPDATE users SET auto_sleep = ? WHERE user_id = ?').run(config, userId)
+export function setUserAutoSleep(userId: string, config: string): boolean {
+    const result = db
+        .prepare('UPDATE users SET auto_sleep = ? WHERE user_id = ? AND active = 1')
+        .run(config, userId)
+    return Number(result.changes) > 0
 }
 
 export function getUserAutoSleep(userId: string) {
@@ -84,11 +115,4 @@ export function getUserAutoSleep(userId: string) {
 
 export function deactivateUserByToken(token: string) {
     db.prepare('UPDATE users SET active = 0 WHERE token = ?').run(token)
-}
-
-if (!getConfig('ecc_private_key')) {
-    const { privateKey, publicKey } = generateKeyPair()
-    setConfig('ecc_private_key', privateKey)
-    setConfig('ecc_public_key', publicKey)
-    console.log('[db] ECC 密钥对已生成')
 }
