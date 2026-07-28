@@ -28,6 +28,10 @@ function isDaysArray(value: unknown): value is number[] {
     )
 }
 
+function isValidSleepTime(value: string): boolean {
+    return /^2[0-3]:[0-5]\d$/.test(value)
+}
+
 function parseConfig(value: unknown): AutoSleepConfig | null {
     if (!isRecord(value)) {
         return null
@@ -35,7 +39,7 @@ function parseConfig(value: unknown): AutoSleepConfig | null {
     if (
         typeof value.enabled !== 'boolean' ||
         typeof value.time !== 'string' ||
-        !/^\d{2}:\d{2}$/.test(value.time) ||
+        !isValidSleepTime(value.time) ||
         !isFrequency(value.frequency) ||
         !isDaysArray(value.days)
     ) {
@@ -46,7 +50,7 @@ function parseConfig(value: unknown): AutoSleepConfig | null {
         enabled: value.enabled,
         time: value.time,
         frequency: value.frequency,
-        days: [...value.days],
+        days: Array.from(new Set(value.days)).sort((a, b) => a - b),
     }
 }
 
@@ -85,7 +89,10 @@ export async function POST(request: NextRequest) {
             return fail(1005, '请求的内容不符合要求')
         }
 
-        setUserAutoSleep(auth.user.user_id, JSON.stringify(parsedConfig))
+        const updated = setUserAutoSleep(auth.user.user_id, JSON.stringify(parsedConfig))
+        if (!updated) {
+            return fail(1002, '登录状态无效')
+        }
 
         return success<AutoSleepConfig>(parsedConfig)
     } catch {
