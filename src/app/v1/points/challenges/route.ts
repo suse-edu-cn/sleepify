@@ -1,15 +1,12 @@
+import type { NextRequest } from 'next/server'
 import { fail, internalError, success } from '@/lib/server/api'
+import { getTokenFromRequest } from '@/lib/server/auth'
 import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
 import type { Challenge, ChallengeStatus } from '@/types/points'
 import type { UpstreamChallenge, UpstreamStudentChallenge } from '@/types/upstream'
 
-export async function GET(request: Request) {
-    const token = request.headers
-        .get('cookie')
-        ?.split(';')
-        .map((item) => item.trim())
-        .find((item) => item.startsWith('token='))
-        ?.replace('token=', '')
+export async function GET(request: NextRequest) {
+    const token = getTokenFromRequest(request)
 
     if (!token) {
         return fail(1001, '未检测到登录状态')
