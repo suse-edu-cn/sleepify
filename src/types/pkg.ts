@@ -1,6 +1,6 @@
 export type PkgInfo = {
     version: string
     versionCode: number
-    message: string
+    content: string
     url: string
 }
