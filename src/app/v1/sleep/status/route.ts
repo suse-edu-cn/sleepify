@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server'
 import { fail, internalError, success } from '@/lib/server/api'
 import { getTokenFromRequest } from '@/lib/server/auth'
-import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
+import { isInvalidTokenError } from '@/lib/server/upstream'
+import { getTodaySleepStatus } from '@/lib/services/sleep'
 import type { SleepStatusData } from '@/types/sleep'
-import type { UpstreamSleepStatus } from '@/types/upstream'
 
 export async function GET(request: NextRequest) {
     const token = getTokenFromRequest(request)
@@ -13,23 +13,8 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-        const upstreamResponse = await upstream.get<UpstreamSleepStatus>('/sleep/today_status/', {
-            headers: getAuthHeader(token),
-        })
-
-        if (upstreamResponse.data.status === 'NO_RECORD') {
-            return success<SleepStatusData>({ status: 0 })
-        }
-
-        if (upstreamResponse.data.status === 'IN_PROGRESS') {
-            return success<SleepStatusData>({
-                status: 1,
-                start_time: upstreamResponse.data.start_time,
-                planned_end_time: upstreamResponse.data.planned_end_time,
-            })
-        }
-
-        return success<SleepStatusData>({ status: 0 })
+        const data = await getTodaySleepStatus(token)
+        return success<SleepStatusData>(data)
     } catch (error) {
         if (isInvalidTokenError(error)) {
             return fail(1002, '登录状态无效')
