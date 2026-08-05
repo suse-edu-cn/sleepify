@@ -1,7 +1,14 @@
 import { getAllAutoSleepUsers } from '@/lib/db'
-import { upstream, getAuthHeader, isInvalidTokenError } from '@/lib/server/upstream'
-import type { AutoSleepConfig } from '@/types/sleep'
-import type { UpstreamSleepStatus } from '@/types/upstream'
+import { isInvalidTokenError } from '@/lib/server/upstream'
+import {
+    canStartSleep,
+    getUpstreamSleepStatus,
+    isAutoSleepTime,
+    isSleepAlreadyInProgressError,
+    parseStoredAutoSleepConfigOrNull,
+    shouldPunchToday,
+    startSleep,
+} from '@/lib/services/sleep'
 
 export const CRON_TIMEZONE = 'Asia/Shanghai'
 const AUTO_PUNCH_CONCURRENCY = 5
@@ -53,37 +60,11 @@ function getZonedTimeSnapshot(date: Date): ZonedTimeSnapshot {
     }
 }
 
-function shouldPunchToday(config: AutoSleepConfig, dayOfWeek: number): boolean {
-    switch (config.frequency) {
-        case 'daily':
-            return true
-        case 'workday':
-            return dayOfWeek >= 1 && dayOfWeek <= 5
-        case 'custom':
-            return config.days.includes(dayOfWeek)
-        default:
-            return false
-    }
-}
-
-function isConfigTime(config: AutoSleepConfig, snapshot: ZonedTimeSnapshot): boolean {
-    const [hh, mm] = config.time.split(':').map(Number)
-    if (!Number.isInteger(hh) || !Number.isInteger(mm)) {
-        return false
-    }
-    return snapshot.hour === hh && snapshot.minute === mm
-}
-
 async function autoPunchForUser(userId: string, token: string) {
-    const headers = getAuthHeader(token)
-
     try {
-        const statusRes = await upstream.get<UpstreamSleepStatus>('/sleep/today_status/', {
-            headers,
-        })
-        const status = statusRes.data?.status
+        const status = await getUpstreamSleepStatus(token)
 
-        if (status !== 'NO_RECORD' && status !== 'COMPLETED') {
+        if (!canStartSleep(status)) {
             console.log(`[cron] [${userId}] 今日已有打卡记录，跳过`)
             return
         }
@@ -97,11 +78,15 @@ async function autoPunchForUser(userId: string, token: string) {
     }
 
     try {
-        await upstream.post('/sleep/start/', {}, { headers })
+        await startSleep(token)
         console.log(`[cron] [${userId}] 自动打卡成功`)
     } catch (error) {
         if (isInvalidTokenError(error)) {
             console.log(`[cron] [${userId}] token 已失效，打卡失败`)
+            return
+        }
+        if (isSleepAlreadyInProgressError(error)) {
+            console.log(`[cron] [${userId}] 已有进行中的睡眠记录，跳过`)
             return
         }
         console.error(`[cron] [${userId}] 自动打卡失败:`, error)
@@ -114,14 +99,13 @@ export async function autoPunch(now: Date = new Date()) {
     const targets: Array<{ userId: string; token: string }> = []
 
     for (const user of users) {
-        let config: AutoSleepConfig
-        try {
-            config = JSON.parse(user.auto_sleep)
-        } catch {
+        const config = parseStoredAutoSleepConfigOrNull(user.auto_sleep)
+        if (!config) {
+            console.warn(`[cron] [${user.user_id}] 自动打卡配置无效，跳过`)
             continue
         }
 
-        if (!config.enabled || !isConfigTime(config, snapshot)) {
+        if (!config.enabled || !isAutoSleepTime(config, snapshot.hour, snapshot.minute)) {
             continue
         }
 

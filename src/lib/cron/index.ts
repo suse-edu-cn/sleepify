@@ -15,7 +15,9 @@ export function initCron() {
     cron.schedule(
         '* 20-23 * * *',
         (context) => {
-            void autoPunch(context.date)
+            void autoPunch(context.date).catch((error) => {
+                console.error('[cron] 自动打卡任务执行失败:', error)
+            })
         },
         {
             timezone: CRON_TIMEZONE,
