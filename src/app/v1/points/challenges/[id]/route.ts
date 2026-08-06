@@ -1,7 +1,7 @@
-import type { NextRequest } from 'next/server'
-import { fail, internalError, success } from '@/lib/server/api'
-import { getTokenFromRequest } from '@/lib/server/auth'
-import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
+import { AppError, ErrorCode } from '@/lib/errors'
+import { success } from '@/lib/server/api'
+import { withAuth } from '@/lib/server/auth'
+import { getAuthHeader, upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
 import type { ChallengeDetail, ChallengeStatus } from '@/types/points'
 import type {
@@ -10,16 +10,9 @@ import type {
     UpstreamStudentChallenge,
 } from '@/types/upstream'
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const token = getTokenFromRequest(request)
-
-    if (!token) {
-        return fail(1001, '未检测到登录状态')
-    }
-
-    const { id } = await params
-
-    try {
+export const GET = withAuth<{ params: Promise<{ id: string }> }>(
+    async (_request, { token }, { params }) => {
+        const { id } = await params
         const authHeaders = getAuthHeader(token)
 
         const [detailRes, currentRes] = await Promise.all([
@@ -29,7 +22,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             upstream.get<UpstreamStudentChallenge[]>('/student-challenges/', {
                 headers: authHeaders,
             }),
-        ])
+        ]).catch((error) => {
+            if (isHttpError(error) && error.status === 404) {
+                throw new AppError(ErrorCode.CHALLENGE_NOT_FOUND)
+            }
+            throw error
+        })
 
         const item = detailRes.data
         const progressingIds = new Set(currentRes.data.map((c) => c.challenge))
@@ -59,55 +57,36 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             end_time: item.end_date,
             status,
         })
-    } catch (error) {
-        if (isInvalidTokenError(error)) {
-            return fail(1002, '登录状态无效')
-        }
-
-        if (isHttpError(error) && error.status === 404) {
-            return fail(2004, '未找到挑战信息')
-        }
-
-        return internalError()
     }
-}
+)
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const token = getTokenFromRequest(request)
+export const POST = withAuth<{ params: Promise<{ id: string }> }>(
+    async (_request, { token }, { params }) => {
+        const { id } = await params
 
-    if (!token) {
-        return fail(1001, '未检测到登录状态')
-    }
+        await upstream
+            .post<UpstreamJoinResponse>(
+                `/challenges/${encodeURIComponent(id)}/join/`,
+                {},
+                {
+                    headers: getAuthHeader(token),
+                }
+            )
+            .catch((error) => {
+                if (isHttpError(error) && error.status === 400) {
+                    const detail = (error.data as { detail?: string } | undefined)?.detail
 
-    const { id } = await params
+                    if (detail === '您正在进行此挑战') {
+                        throw new AppError(ErrorCode.CHALLENGE_IN_PROGRESS)
+                    }
 
-    try {
-        await upstream.post<UpstreamJoinResponse>(
-            `/challenges/${encodeURIComponent(id)}/join/`,
-            {},
-            {
-                headers: getAuthHeader(token),
-            }
-        )
+                    if (detail === '挑战已截止') {
+                        throw new AppError(ErrorCode.CHALLENGE_EXPIRED)
+                    }
+                }
+                throw error
+            })
 
         return success({ success: true })
-    } catch (error) {
-        if (isInvalidTokenError(error)) {
-            return fail(1002, '登录状态无效')
-        }
-
-        if (isHttpError(error) && error.status === 400) {
-            const detail = (error.data as { detail?: string } | undefined)?.detail
-
-            if (detail === '您正在进行此挑战') {
-                return fail(1011, '挑战正在进行中')
-            }
-
-            if (detail === '挑战已截止') {
-                return fail(1012, '挑战已截止')
-            }
-        }
-
-        return internalError()
     }
-}
+)

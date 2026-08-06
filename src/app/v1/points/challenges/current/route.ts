@@ -1,43 +1,28 @@
-import type { NextRequest } from 'next/server'
-import { fail, internalError, success } from '@/lib/server/api'
-import { getTokenFromRequest } from '@/lib/server/auth'
-import { getAuthHeader, isInvalidTokenError, upstream } from '@/lib/server/upstream'
+import { success } from '@/lib/server/api'
+import { withAuth } from '@/lib/server/auth'
+import { getAuthHeader, upstream } from '@/lib/server/upstream'
 import type { CurrentChallenge } from '@/types/points'
 import type { UpstreamStudentChallenge } from '@/types/upstream'
 
-export async function GET(request: NextRequest) {
-    const token = getTokenFromRequest(request)
-
-    if (!token) {
-        return fail(1001, '未检测到登录状态')
-    }
-
-    try {
-        const upstreamResponse = await upstream.get<UpstreamStudentChallenge[]>(
-            '/student-challenges/',
-            {
-                headers: getAuthHeader(token),
-            }
-        )
-
-        return success<CurrentChallenge[]>(
-            upstreamResponse.data.map((item) => ({
-                id: item.challenge,
-                name: item.challenge_name,
-                is_onetime: item.challenge_type === 'ONETIME',
-                points: item.challenge_points,
-                duration: item.challenge_duration,
-                start_date: item.start_date,
-                end_date: item.challenge_end_date,
-                completed_date: item.completed_at,
-                status: item.status,
-            }))
-        )
-    } catch (error) {
-        if (isInvalidTokenError(error)) {
-            return fail(1002, '登录状态无效')
+export const GET = withAuth(async (_request, { token }) => {
+    const upstreamResponse = await upstream.get<UpstreamStudentChallenge[]>(
+        '/student-challenges/',
+        {
+            headers: getAuthHeader(token),
         }
+    )
 
-        return internalError()
-    }
-}
+    return success<CurrentChallenge[]>(
+        upstreamResponse.data.map((item) => ({
+            id: item.challenge,
+            name: item.challenge_name,
+            is_onetime: item.challenge_type === 'ONETIME',
+            points: item.challenge_points,
+            duration: item.challenge_duration,
+            start_date: item.start_date,
+            end_date: item.challenge_end_date,
+            completed_date: item.completed_at,
+            status: item.status,
+        }))
+    )
+})

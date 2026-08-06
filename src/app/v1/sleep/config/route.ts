@@ -1,6 +1,6 @@
-import type { NextRequest } from 'next/server'
-import { fail, success } from '@/lib/server/api'
-import { authenticateRequest } from '@/lib/server/auth'
+import { AppError, ErrorCode } from '@/lib/errors'
+import { success } from '@/lib/server/api'
+import { withAuth } from '@/lib/server/auth'
 import {
     parseAutoSleepConfig,
     parseStoredAutoSleepConfig,
@@ -8,36 +8,24 @@ import {
 } from '@/lib/services/sleep'
 import type { AutoSleepConfig } from '@/types/sleep'
 
-export async function GET(request: NextRequest) {
-    const auth = authenticateRequest(request)
-    if (!auth.ok) {
-        return auth.response
+export const GET = withAuth((_request, { user }) => {
+    return success<AutoSleepConfig>(parseStoredAutoSleepConfig(user.auto_sleep))
+})
+
+export const POST = withAuth(async (request, { user }) => {
+    const body = await request.json().catch(() => {
+        throw new AppError(ErrorCode.BAD_REQUEST)
+    })
+
+    const parsedConfig = parseAutoSleepConfig(body)
+    if (!parsedConfig) {
+        throw new AppError(ErrorCode.INVALID_PAYLOAD)
     }
 
-    return success<AutoSleepConfig>(parseStoredAutoSleepConfig(auth.user.auto_sleep))
-}
-
-export async function POST(request: NextRequest) {
-    const auth = authenticateRequest(request)
-    if (!auth.ok) {
-        return auth.response
+    const updated = saveAutoSleepConfig(user.user_id, parsedConfig)
+    if (!updated) {
+        throw new AppError(ErrorCode.INVALID_TOKEN)
     }
 
-    try {
-        const body = await request.json()
-        const parsedConfig = parseAutoSleepConfig(body)
-
-        if (!parsedConfig) {
-            return fail(1005, '请求的内容不符合要求')
-        }
-
-        const updated = saveAutoSleepConfig(auth.user.user_id, parsedConfig)
-        if (!updated) {
-            return fail(1002, '登录状态无效')
-        }
-
-        return success<AutoSleepConfig>(parsedConfig)
-    } catch {
-        return fail(1000, '请求内容错误')
-    }
-}
+    return success<AutoSleepConfig>(parsedConfig)
+})
