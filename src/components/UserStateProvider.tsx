@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { snackbar } from 'mdui/functions/snackbar.js'
+import { ErrorCode } from '@/lib/errors'
 import { ApiRequestError, requestApi } from '@/lib/request/client'
 import type { CurrentChallenge, PointsRankingItem } from '@/types/points'
 import type { SleepRankingItem, SleepStatusData } from '@/types/sleep'
@@ -121,7 +122,7 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
                     }),
                 onError: async (error) => {
                     if (error instanceof ApiRequestError) {
-                        if (error.code === 1002) {
+                        if (error.code === ErrorCode.INVALID_TOKEN) {
                             snackbar({
                                 message: '登录状态失效，请重新登录',
                                 closeable: true,
@@ -129,7 +130,10 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
                             })
                         }
 
-                        if (error.code === 1001 || error.code === 1002) {
+                        if (
+                            error.code === ErrorCode.UNAUTHENTICATED ||
+                            error.code === ErrorCode.INVALID_TOKEN
+                        ) {
                             const res = await fetch('/v1/sign/out', { method: 'POST' }).catch(
                                 () => null
                             )

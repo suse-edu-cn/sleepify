@@ -1,6 +1,7 @@
 'use client'
 
 import { snackbar } from 'mdui/functions/snackbar.js'
+import { ErrorCode } from '@/lib/errors'
 import type { ApiResponse } from '@/types/api'
 import { createRequestClient, isHttpError, type RequestConfig } from '@/utils/request'
 
@@ -19,7 +20,7 @@ const client = createRequestClient({
     timeout: 10000,
 })
 
-const AUTH_ERROR_CODES = new Set([1001, 1002])
+const AUTH_ERROR_CODES = new Set<number>([ErrorCode.UNAUTHENTICATED, ErrorCode.INVALID_TOKEN])
 
 export async function requestApi<T extends object = Record<string, unknown>>(
     config: RequestConfig
@@ -49,7 +50,7 @@ export async function requestApi<T extends object = Record<string, unknown>>(
         throw error
     }
 
-    if (payload.code !== 0) {
+    if (payload.code !== ErrorCode.OK) {
         if (!AUTH_ERROR_CODES.has(payload.code)) {
             snackbar({
                 message: payload.message || '请求失败',

@@ -1,4 +1,5 @@
 import { setUserAutoSleep } from '@/lib/db'
+import { AppError, ErrorCode, isAppError } from '@/lib/errors'
 import { getAuthHeader, upstream } from '@/lib/server/upstream'
 import { isHttpError } from '@/utils/request'
 import type {
@@ -172,24 +173,36 @@ export function canStartSleep(upstreamStatus: UpstreamSleepStatus | undefined): 
  * 发起睡眠打卡
  */
 export async function startSleep(token: string): Promise<StartSleepData> {
-    const response = await upstream.post<UpstreamStartSleep>(
-        '/sleep/start/',
-        {},
-        {
-            headers: getAuthHeader(token),
-        }
-    )
+    try {
+        const response = await upstream.post<UpstreamStartSleep>(
+            '/sleep/start/',
+            {},
+            {
+                headers: getAuthHeader(token),
+            }
+        )
 
-    return {
-        start_time: response.data.start_time,
-        planned_end_time: response.data.planned_end_time,
+        return {
+            start_time: response.data.start_time,
+            planned_end_time: response.data.planned_end_time,
+        }
+    } catch (error) {
+        if (isSleepAlreadyInProgressError(error)) {
+            throw new AppError(ErrorCode.SLEEP_IN_PROGRESS)
+        }
+
+        throw error
     }
 }
 
 /**
- * 判断上游错误是否为“已有进行中的睡眠记录”
+ * 判断错误是否为“已有进行中的睡眠记录”
  */
 export function isSleepAlreadyInProgressError(error: unknown): boolean {
+    if (isAppError(error) && error.code === ErrorCode.SLEEP_IN_PROGRESS) {
+        return true
+    }
+
     return (
         isHttpError(error) &&
         error.status === 400 &&
